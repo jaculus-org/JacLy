@@ -16,6 +16,16 @@ Production files are written to `apps/web/dist`. The local development server ru
 
 The deployed app is intended to be available at https://jacly.jaculus.org.
 
+## Blockly browser smoke test
+
+Run the smoke test against the production build in Chromium. The test provides a local project template and block package through Playwright. It checks the versioned Blockly sprite URL and opens the generated code panel.
+
+```bash
+pnpm --filter @jaculus/jacly-web exec playwright install chromium
+pnpm exec turbo build --filter=@jaculus/jacly-web
+JACLY_PLAYWRIGHT_PREVIEW=1 pnpm --filter @jaculus/jacly-web test:playwright --project=chromium blockly-smoke.spec.ts
+```
+
 ## License
 
 Everything in this repository, unless otherwise noted, is licensed under the MIT License. See [../../LICENSE](../../LICENSE).
