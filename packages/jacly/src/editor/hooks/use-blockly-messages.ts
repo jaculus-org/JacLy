@@ -1,13 +1,22 @@
 import * as Blockly from 'blockly/core';
+import * as cs from 'blockly/msg/cs';
+import * as en from 'blockly/msg/en';
 import { useEffect, useState } from 'react';
 
-type MessageLoader = () => Promise<{ default: Record<string, string> }>;
 type LoadedMessages = { default: Record<string, string> } | Record<string, string>;
+type MessageLoader = () => Promise<LoadedMessages>;
 
+// Blockly's locale UMD wrappers prefer AMD over module exports. Evaluate them
+// before Monaco installs define.amd, rather than importing them from an effect.
 const LOCALE_LOADERS: Record<string, MessageLoader> = {
-  cs: () => import('blockly/msg/cs'),
-  en: () => import('blockly/msg/en'),
+  cs: async () => cs,
+  en: async () => en,
 };
+
+export function preloadBlocklyMessages(): void {
+  getLoadedMessageMap(cs);
+  getLoadedMessageMap(en);
+}
 
 const getLoader = (locale: string): MessageLoader => LOCALE_LOADERS[locale] ?? LOCALE_LOADERS.en;
 
@@ -27,17 +36,20 @@ export async function loadBlocklyMessages(
   const onError = options?.onError ?? ((error: unknown) => console.error(error));
 
   try {
-    let messages: LoadedMessages;
+    let messages: Record<string, string>;
 
     try {
-      messages = await load(locale)();
+      const loaded = await load(locale)();
+      if (!isCurrent()) return;
+      messages = getLoadedMessageMap(loaded);
     } catch {
+      if (!isCurrent()) return;
       onWarn(`Failed to load Blockly messages for locale "${locale}", falling back to English`);
-      messages = await load('en')();
+      messages = getLoadedMessageMap(await load('en')());
     }
 
     if (!isCurrent()) return;
-    onLoaded(getLoadedMessageMap(messages), locale);
+    onLoaded(messages, locale);
   } catch (error) {
     if (isCurrent()) {
       onError(error);
@@ -47,9 +59,20 @@ export async function loadBlocklyMessages(
 
 function getLoadedMessageMap(messages: LoadedMessages): Record<string, string> {
   const defaultExport = (messages as { default?: unknown }).default;
-  return typeof defaultExport === 'object' && defaultExport !== null
-    ? (defaultExport as Record<string, string>)
-    : (messages as Record<string, string>);
+  const messageMap =
+    typeof defaultExport === 'object' && defaultExport !== null
+      ? (defaultExport as Record<string, string>)
+      : (messages as Record<string, string>);
+
+  for (const key of ['DELETE_BLOCK', 'DELETE_X_BLOCKS']) {
+    if (typeof messageMap[key] !== 'string' || messageMap[key].length === 0) {
+      throw new Error(
+        `Blockly locale is missing "${key}". Preload Blockly messages before initializing an AMD loader.`,
+      );
+    }
+  }
+
+  return messageMap;
 }
 
 // Loads Blockly UI messages for the given locale.

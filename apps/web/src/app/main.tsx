@@ -1,3 +1,4 @@
+import { preloadBlocklyMessages } from '@jaculus/jacly/editor';
 import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import ReactDOM from 'react-dom/client';
@@ -46,6 +47,9 @@ Sentry.init({
 });
 
 async function bootstrap() {
+  // Locale UMD modules must be evaluated before Monaco's AMD loader starts,
+  // even when the Blockly editor route is opened later.
+  preloadBlocklyMessages();
   const context = makeRouterContext();
   const router = makeRouter(context);
 
