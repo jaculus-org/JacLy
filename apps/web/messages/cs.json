@@ -95,7 +95,6 @@
   "project_panel_fs_loading": "Načítání souborů...",
   "project_panel_fs_empty": "Žádné soubory nenalezeny",
   "project_panel_fs_upload": "Nahrát soubory",
-  "project_panel_fs_upload_root": "Nahrát do projektu",
   "project_panel_fs_upload_success": "Importované soubory: {count}",
   "project_panel_fs_upload_conflict": "Již existují. Přeskočeno: {files}",
   "project_panel_fs_upload_failed": "Nepodařilo se importovat: {files}",
