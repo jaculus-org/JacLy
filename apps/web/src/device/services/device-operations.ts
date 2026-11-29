@@ -95,6 +95,7 @@ export async function uploadCode(
   bundle: ProjectBundle,
   device: JacDevice,
   onProgress?: UploaderProgressCallback,
+  onStarting?: () => void,
 ) {
   try {
     await withLockedDevice(device, async (dev) => {
@@ -103,6 +104,7 @@ export async function uploadCode(
       });
 
       await dev.uploader.uploadFiles(bundle, 'code', onProgress);
+      onStarting?.();
 
       await dev.controller.start().catch((err: unknown) => {
         logger.verbose(`Error starting program: ${err}`);
