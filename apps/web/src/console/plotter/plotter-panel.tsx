@@ -6,7 +6,12 @@ import { ConsolePlotterToolbar } from './plotter-toolbar';
 
 function PlotterChart() {
   const { meta } = useConsolePlotter();
-  return meta.range.mode === 'time' ? <ConsolePlotterChart /> : <PlotterSampleChart />;
+  const { mode, count, intervalSeconds, scale } = meta.range;
+  return mode === 'time' ? (
+    <ConsolePlotterChart />
+  ) : (
+    <PlotterSampleChart key={`${mode}:${count}:${intervalSeconds}:${scale}`} />
+  );
 }
 
 export function ChartPanel() {

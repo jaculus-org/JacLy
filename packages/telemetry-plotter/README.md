@@ -30,7 +30,7 @@ Build this package with `pnpm --filter @jaculus/telemetry-plotter build`. Its pa
 
 ## Plot range and horizontal scale
 
-JacLy starts with a 30-second live window. The Range button in the plotter toolbar exposes the advanced settings and saves the applied range in the browser.
+JacLy starts with a 30-second live window. Open Plotter options and choose Range to change the display window. JacLy saves the applied range in the browser.
 
 | Mode | Visible range | Horizontal spacing |
 | --- | --- | --- |
@@ -41,3 +41,5 @@ JacLy starts with a 30-second live window. The Range button in the plotter toolb
 If only one value arrives every five seconds, a 500-slot window at a one-second interval spans 500 seconds and contains roughly 100 values. A 500-received-value window still shows up to 500 values and compresses the gaps. Expected-sample mode breaks the line when consecutive values are more than 1.5 configured intervals apart.
 
 All modes reuse the timestamps in the retained console buffer. Received-sample limits apply per series, and sample-order axes start at 1 for each series. The buffer bounds the history independently of the displayed range. Pause freezes the samples and the end of the expected-sample window.
+
+In received-sample and expected-sample modes, Chart navigation provides zoom and horizontal panning. Zooming pauses the live plot. Full range resets the view while keeping it paused, and Resume returns to the live view.

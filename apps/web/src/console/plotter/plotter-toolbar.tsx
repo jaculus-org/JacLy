@@ -1,25 +1,31 @@
-import { CheckCheck, Pause, Play, Trash2, X } from 'lucide-react';
-import { memo } from 'react';
+import { CheckCheck, Ellipsis, Pause, Play, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { memo, useState } from 'react';
 import { m } from '@/core/paraglide/messages';
 import { Button } from '@/ui/components/button';
 import { Card } from '@/ui/components/card';
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/ui/components/dropdown-menu';
 import { useConsolePlotter } from './plotter-context';
 import { PlotterRangeForm } from './plotter-range-form';
 
 function formatValue(value: number): string {
-  if (Number.isInteger(value)) {
-    return value.toString();
-  }
-
+  if (Number.isInteger(value)) return value.toString();
   return value.toFixed(2).replace(/\.?0+$/, '');
 }
 
 export const ConsolePlotterToolbar = memo(function ConsolePlotterToolbar() {
   const { state, actions } = useConsolePlotter();
+  const [rangeOpen, setRangeOpen] = useState(false);
 
   return (
     <Card className="gap-2 p-2">
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex items-center justify-between gap-1.5">
         <Button
           size="sm"
           variant={state.paused ? 'outline' : 'default'}
@@ -29,64 +35,82 @@ export const ConsolePlotterToolbar = memo(function ConsolePlotterToolbar() {
           {state.paused ? <Play /> : <Pause />}
           {state.paused ? m.chart_panel_resume() : m.chart_panel_pause()}
         </Button>
-
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-7 px-2"
-          onClick={actions.selectAll}
-          disabled={state.availableKeys.length === 0}
-        >
-          <CheckCheck />
-          {m.chart_panel_select_all()}
-        </Button>
-
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-7 px-2"
-          onClick={actions.clearSelection}
-          disabled={state.selectedKeys.length === 0}
-        >
-          <X />
-          {m.chart_panel_clear_selection()}
-        </Button>
-
-        <PlotterRangeForm />
-
-        <Button
-          size="sm"
-          variant="destructive"
-          className="ml-auto h-7 px-2"
-          onClick={actions.clearConsole}
-          disabled={state.availableKeys.length === 0}
-        >
-          <Trash2 />
-          {m.chart_panel_clear_console()}
-        </Button>
-      </div>
-
-      <div className="flex flex-wrap gap-1">
-        {state.availableKeys.map((key) => {
-          const isSelected = state.selectedKeys.includes(key);
-          const latestValue = state.latestEntries[key]?.value;
-
-          return (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
             <Button
-              key={key}
-              size="sm"
-              variant={isSelected ? 'default' : 'outline'}
-              className="h-7 gap-1.5 px-2 font-mono text-xs"
-              onClick={() => actions.toggleSeries(key)}
+              size="icon-sm"
+              variant="outline"
+              className="h-7 shrink-0"
+              aria-label={m.chart_menu()}
             >
-              <span>{key}</span>
-              {latestValue !== undefined && (
-                <span className="text-[10px] opacity-80">{formatValue(latestValue)}</span>
-              )}
+              <Ellipsis />
             </Button>
-          );
-        })}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuItem onSelect={() => setRangeOpen(true)}>
+              <SlidersHorizontal />
+              {m.chart_range_settings()}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={actions.selectAll} disabled={!state.availableKeys.length}>
+              <CheckCheck />
+              {m.chart_panel_select_all()}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={actions.clearSelection}
+              disabled={!state.selectedKeys.length}
+            >
+              <X />
+              {m.chart_panel_clear_selection()}
+            </DropdownMenuItem>
+            {state.availableKeys.map((key) => (
+              <DropdownMenuCheckboxItem
+                key={key}
+                checked={state.selectedKeys.includes(key)}
+                onSelect={(event) => event.preventDefault()}
+                onCheckedChange={() => actions.toggleSeries(key)}
+              >
+                <span className="truncate">{key}</span>
+              </DropdownMenuCheckboxItem>
+            ))}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              onSelect={actions.clearConsole}
+              disabled={!state.availableKeys.length}
+            >
+              <Trash2 />
+              {m.chart_panel_clear_console()}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
+
+      {rangeOpen && <PlotterRangeForm onClose={() => setRangeOpen(false)} />}
+
+      {state.selectedKeys.length > 0 && (
+        <div className="flex max-h-16 flex-wrap gap-1 overflow-auto">
+          {state.selectedKeys.map((key) => {
+            const latestValue = state.latestEntries[key]?.value;
+            return (
+              <Button
+                key={key}
+                size="sm"
+                className="h-7 max-w-full gap-1.5 px-2 font-mono text-xs"
+                aria-pressed
+                onClick={() => actions.toggleSeries(key)}
+              >
+                <span className="truncate">{key}</span>
+                {latestValue !== undefined && (
+                  <span className="shrink-0 text-[10px] opacity-80">
+                    {formatValue(latestValue)}
+                  </span>
+                )}
+              </Button>
+            );
+          })}
+        </div>
+      )}
     </Card>
   );
 });
