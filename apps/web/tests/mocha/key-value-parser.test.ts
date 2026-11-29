@@ -1,6 +1,6 @@
 import * as chai from 'chai';
 import 'mocha';
-import { parseKeyValue } from '../../src/console/key-value/key-value-parser';
+import { parseKeyValue } from '@jaculus/telemetry-plotter';
 
 const expect = chai.expect;
 

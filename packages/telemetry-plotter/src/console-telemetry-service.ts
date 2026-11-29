@@ -1,6 +1,10 @@
-import { parseKeyValue } from '../key-value/key-value-parser';
-import type { KeyValueHistoryMap, KeyValueMap, ParsedValue } from '../key-value/key-value-types';
-import type { ConsoleEntry } from '../types/types';
+import { parseKeyValue } from './key-value-parser.js';
+import type { KeyValueHistoryMap, KeyValueMap, ParsedValue } from './key-value-types.js';
+export interface TelemetryEntry {
+  timestamp: Date;
+  type: 'in' | 'out' | 'err';
+  content: string;
+}
 
 export interface ConsoleTelemetrySnapshot {
   historyEntries: KeyValueHistoryMap;
@@ -39,7 +43,7 @@ export class ConsoleTelemetryService {
 
   appendTelemetry(
     snapshot: ConsoleTelemetrySnapshot,
-    entries: ConsoleEntry[],
+    entries: readonly TelemetryEntry[],
   ): ConsoleTelemetrySnapshot {
     if (entries.length === 0) {
       return snapshot;
@@ -83,15 +87,15 @@ export class ConsoleTelemetryService {
     };
   }
 
-  extractTelemetry(entries: ConsoleEntry[]): ConsoleTelemetrySnapshot {
+  extractTelemetry(entries: readonly TelemetryEntry[]): ConsoleTelemetrySnapshot {
     return this.appendTelemetry(this.createSnapshot(), entries);
   }
 
-  extractKeyValuePairs(entries: ConsoleEntry[]): KeyValueMap {
+  extractKeyValuePairs(entries: readonly TelemetryEntry[]): KeyValueMap {
     return this.extractTelemetry(entries).latestEntries;
   }
 
-  extractKeyValueHistory(entries: ConsoleEntry[]): KeyValueHistoryMap {
+  extractKeyValueHistory(entries: readonly TelemetryEntry[]): KeyValueHistoryMap {
     return this.extractTelemetry(entries).historyEntries;
   }
 }

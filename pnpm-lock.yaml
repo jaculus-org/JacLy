@@ -80,6 +80,9 @@ importers:
       '@jaculus/project':
         specifier: ^0.1.2
         version: 0.1.2
+      '@jaculus/telemetry-plotter':
+        specifier: workspace:*
+        version: link:../../packages/telemetry-plotter
       '@jaculus/wokwi':
         specifier: workspace:*
         version: link:../../packages/jaculus-wokwi
@@ -416,6 +419,12 @@ importers:
       vite-plugin-dts:
         specifier: ^4.5.4
         version: 4.5.4(@types/node@25.8.0)(rollup@4.60.4)(typescript@5.9.3)(vite@7.3.3(@types/node@25.8.0)(jiti@2.7.0)(lightningcss@1.32.0)(terser@5.47.1)(tsx@4.22.0))
+
+  packages/telemetry-plotter:
+    devDependencies:
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
 
 packages:
 

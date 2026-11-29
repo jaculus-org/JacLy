@@ -1,4 +1,4 @@
-import type { KeyValueMap } from './key-value-types';
+import type { KeyValueMap } from './key-value-types.js';
 
 const KEY_VALUE_PAIR_PATTERN =
   /(?:^|;)\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*:\s*(-?\d+(?:\.\d*)?)\s*(?=;|$)/g;

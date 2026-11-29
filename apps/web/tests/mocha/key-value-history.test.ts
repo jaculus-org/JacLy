@@ -1,6 +1,6 @@
 import * as chai from 'chai';
 import 'mocha';
-import { cloneHistoryMap } from '../../src/console/key-value/key-value-history';
+import { cloneHistoryMap } from '@jaculus/telemetry-plotter';
 
 const expect = chai.expect;
 

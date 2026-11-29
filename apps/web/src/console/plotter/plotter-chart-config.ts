@@ -1,5 +1,9 @@
+import {
+  getVisiblePoints,
+  type KeyValueHistoryMap,
+  type ParsedValue,
+} from '@jaculus/telemetry-plotter';
 import type { Chart, ChartDataset, Point } from 'chart.js';
-import type { KeyValueHistoryMap, ParsedValue } from '../key-value/key-value-types';
 
 export const DATASET_COLORS = [
   '#2563eb',
@@ -43,27 +47,6 @@ export function createDataset(key: string, color: string, points: ParsedValue[])
   };
 }
 
-export function getChartWindow(durationMs: number, pausedAt: number | null, isPaused: boolean) {
-  const end = (isPaused ? (pausedAt ?? Date.now()) : Date.now()) - STREAMING_DELAY_MS;
-  return {
-    end,
-    start: end - durationMs,
-  };
-}
-
-export function getVisiblePoints(
-  history: KeyValueHistoryMap,
-  key: string,
-  durationMs: number,
-  pausedAt: number | null,
-  isPaused: boolean,
-) {
-  const chartWindow = getChartWindow(durationMs, pausedAt, isPaused);
-  return (history[key] ?? []).filter(
-    (point) => point.timestamp >= chartWindow.start && point.timestamp <= chartWindow.end,
-  );
-}
-
 export function syncDatasets(
   chart: PlotterChart,
   history: KeyValueHistoryMap,
@@ -72,11 +55,12 @@ export function syncDatasets(
   pausedAt: number | null,
   isPaused: boolean,
 ) {
+  const endTimestamp = (isPaused ? (pausedAt ?? Date.now()) : Date.now()) - STREAMING_DELAY_MS;
   chart.data.datasets = selectedKeys.map((key, index) =>
     createDataset(
       key,
       DATASET_COLORS[index % DATASET_COLORS.length],
-      getVisiblePoints(history, key, durationMs, pausedAt, isPaused),
+      getVisiblePoints(history, key, durationMs, endTimestamp),
     ),
   );
 }
