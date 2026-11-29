@@ -1,6 +1,6 @@
 import * as chai from 'chai';
 import 'mocha';
-import { ConsoleTelemetryService } from '../../src/console/services/console-telemetry-service';
+import { ConsoleTelemetryService } from '@jaculus/telemetry-plotter';
 import type { ConsoleEntry } from '../../src/console/types/types';
 
 const expect = chai.expect;

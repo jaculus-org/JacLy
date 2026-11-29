@@ -1,5 +1,5 @@
+import type { KeyValueHistoryMap, KeyValueMap } from '@jaculus/telemetry-plotter';
 import { createContext, useContext } from 'react';
-import type { KeyValueHistoryMap, KeyValueMap } from '../key-value/key-value-types';
 import type { AddToConsole, ConsoleEntry, ConsoleType } from '../types/types';
 
 export interface ConsoleState {

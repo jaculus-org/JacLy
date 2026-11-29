@@ -1,7 +1,11 @@
+import {
+  cloneHistoryMap,
+  DEFAULT_WINDOW_DURATION_MS,
+  type KeyValueHistoryMap,
+  type KeyValueMap,
+} from '@jaculus/telemetry-plotter';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useConsole } from '../console/console-context';
-import { cloneHistoryMap } from '../key-value/key-value-history';
-import type { KeyValueHistoryMap, KeyValueMap } from '../key-value/key-value-types';
 import { ConsolePlotterContext, type ConsolePlotterContextValue } from './plotter-context';
 
 interface PausedSnapshot {
@@ -17,7 +21,7 @@ export interface ConsolePlotterProviderProps {
 
 export function ConsolePlotterProvider({
   children,
-  durationMs = 30_000,
+  durationMs = DEFAULT_WINDOW_DURATION_MS,
 }: ConsolePlotterProviderProps) {
   const { state: consoleState, actions: consoleActions } = useConsole();
   const [paused, setPaused] = useState(false);

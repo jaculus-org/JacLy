@@ -2,10 +2,10 @@ import { m } from '@/core/paraglide/messages';
 import { useJacDevice } from '@/device';
 import { Card } from '@/ui/components/card';
 import 'chartjs-adapter-luxon';
+import { cloneHistoryMap } from '@jaculus/telemetry-plotter';
 import type { ChartData, ChartOptions } from 'chart.js';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Line } from 'react-chartjs-2';
-import { cloneHistoryMap } from '../key-value/key-value-history';
 import {
   type PausedChartSnapshot,
   type PlotterChart,
