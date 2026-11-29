@@ -1,6 +1,13 @@
 {
   "en": [
     {
+      "version": "0.1.1",
+      "items": [
+        "Restored the Blockly zoom and trash icons.",
+        "Disabled blocks no longer add imports to generated code."
+      ]
+    },
+    {
       "version": "0.1.0",
       "items": [
         "Featured project templates now open directly from the home page.",
@@ -10,6 +17,13 @@
     }
   ],
   "cs": [
+    {
+      "version": "0.1.1",
+      "items": [
+        "Obnovili jsme ikony zoomu a koše v Blockly.",
+        "Deaktivované bloky už nepřidávají importy do generovaného kódu."
+      ]
+    },
     {
       "version": "0.1.0",
       "items": [
