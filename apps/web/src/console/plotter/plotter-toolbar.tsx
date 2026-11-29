@@ -4,6 +4,7 @@ import { m } from '@/core/paraglide/messages';
 import { Button } from '@/ui/components/button';
 import { Card } from '@/ui/components/card';
 import { useConsolePlotter } from './plotter-context';
+import { PlotterRangeForm } from './plotter-range-form';
 
 function formatValue(value: number): string {
   if (Number.isInteger(value)) {
@@ -50,6 +51,8 @@ export const ConsolePlotterToolbar = memo(function ConsolePlotterToolbar() {
           <X />
           {m.chart_panel_clear_selection()}
         </Button>
+
+        <PlotterRangeForm />
 
         <Button
           size="sm"

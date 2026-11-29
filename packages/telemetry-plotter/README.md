@@ -28,9 +28,9 @@ Add a Webview View to the Jaculus sidebar for the graph. The extension's device 
 
 Build this package with `pnpm --filter @jaculus/telemetry-plotter build`. Its packed output contains JavaScript and types for use by the separate npm-based extension repository. The package needs to be published or distributed as a tarball before that repository can depend on a version in CI.
 
-## Phase 2 — Plot range and horizontal scale
+## Plot range and horizontal scale
 
-Keep the current 30-second live window as the default and put the advanced controls in the plotter toolbar. Treat the display range, horizontal scale, and memory retention as separate settings.
+JacLy starts with a 30-second live window. The Range button in the plotter toolbar exposes the advanced settings and saves the applied range in the browser.
 
 | Mode | Visible range | Horizontal spacing |
 | --- | --- | --- |
@@ -38,6 +38,6 @@ Keep the current 30-second live window as the default and put the advanced contr
 | Recent samples | Last *N* received values per key | Sample index by default. Adjacent received values are equally spaced, even after a long pause. An advanced timestamp scale can show gaps while keeping the count limit. |
 | Expected samples | Last *N* expected slots at a configured interval *Δt* | Actual time over *N × Δt*. Missing slots stay empty and the range advances with time. |
 
-If only one value arrives every five seconds, a 500-slot window at a one-second interval spans 500 seconds and contains roughly 100 values. A 500-received-value window still shows up to 500 values and compresses the gaps. Timestamp-based modes can break the line at missing slots so a long silence does not look like measured data.
+If only one value arrives every five seconds, a 500-slot window at a one-second interval spans 500 seconds and contains roughly 100 values. A 500-received-value window still shows up to 500 values and compresses the gaps. Expected-sample mode breaks the line when consecutive values are more than 1.5 configured intervals apart.
 
-Continue storing timestamps in all modes so switching views can reuse retained data. Size retention independently of the selected range and keep a memory bound. Define the multi-series sample alignment, handling of late arrivals, and freeze behavior before adding the controls.
+All modes reuse the timestamps in the retained console buffer. Received-sample limits apply per series, and sample-order axes start at 1 for each series. The buffer bounds the history independently of the displayed range. Pause freezes the samples and the end of the expected-sample window.

@@ -7,11 +7,17 @@ import {
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useConsole } from '../console/console-context';
 import { ConsolePlotterContext, type ConsolePlotterContextValue } from './plotter-context';
+import {
+  type PlotterRangeSettings,
+  readPlotterRange,
+  savePlotterRange,
+} from './plotter-range-settings';
 
 interface PausedSnapshot {
   availableKeys: string[];
   history: KeyValueHistoryMap;
   latestEntries: KeyValueMap;
+  pausedAt: number;
 }
 
 export interface ConsolePlotterProviderProps {
@@ -24,6 +30,7 @@ export function ConsolePlotterProvider({
   durationMs = DEFAULT_WINDOW_DURATION_MS,
 }: ConsolePlotterProviderProps) {
   const { state: consoleState, actions: consoleActions } = useConsole();
+  const [range, updateRange] = useState(() => readPlotterRange(durationMs));
   const [paused, setPaused] = useState(false);
   const [pausedSnapshot, setPausedSnapshot] = useState<PausedSnapshot | null>(null);
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
@@ -97,11 +104,17 @@ export function ConsolePlotterProvider({
 
     setPausedSnapshot({
       availableKeys: liveAvailableKeys,
+      pausedAt: Date.now(),
       history: cloneHistoryMap(consoleState.keyValueHistory),
       latestEntries: { ...consoleState.keyValueEntries },
     });
     setPaused(true);
   }, [consoleState.keyValueEntries, consoleState.keyValueHistory, liveAvailableKeys, paused]);
+
+  const setRange = useCallback((nextRange: PlotterRangeSettings) => {
+    updateRange(nextRange);
+    savePlotterRange(nextRange);
+  }, []);
 
   const clearConsole = useCallback(() => {
     consoleActions.clear();
@@ -114,17 +127,20 @@ export function ConsolePlotterProvider({
         history,
         latestEntries,
         paused,
+        pausedAt: pausedSnapshot?.pausedAt ?? null,
         selectedKeys,
       },
       actions: {
         clearConsole,
         clearSelection,
         selectAll,
+        setRange,
         togglePause,
         toggleSeries,
       },
       meta: {
-        durationMs,
+        durationMs: range.seconds * 1000,
+        range,
       },
     }),
     [
@@ -138,7 +154,9 @@ export function ConsolePlotterProvider({
       selectAll,
       togglePause,
       toggleSeries,
-      durationMs,
+      pausedSnapshot,
+      range,
+      setRange,
     ],
   );
 
