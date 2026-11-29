@@ -7,6 +7,7 @@ export interface FileExplorerState {
   fileTree: FileSystemItem[];
   selectedItem: string | null;
   loading: boolean;
+  uploading: boolean;
   expandedFolders: Set<string>;
 }
 
@@ -17,6 +18,7 @@ export interface FileExplorerActions {
   selectItem: (path: string) => void;
   createNewFile: (item: FileSystemItem) => Promise<void>;
   createNewDirectory: (item: FileSystemItem) => Promise<void>;
+  chooseUpload: (item: FileSystemItem) => void;
   renameItem: (item: FileSystemItem) => Promise<void>;
   removeItem: (item: FileSystemItem) => Promise<void>;
   copyPath: (item: FileSystemItem) => void;
