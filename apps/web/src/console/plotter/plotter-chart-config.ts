@@ -30,13 +30,9 @@ export function toFillColor(color: string): string {
   return `${color}22`;
 }
 
-export function createDataset(key: string, color: string, points: ParsedValue[]): PlotterDataset {
+export function seriesStyle(key: string, color: string) {
   return {
     label: key,
-    data: points.map((point) => ({
-      x: point.timestamp,
-      y: point.value,
-    })),
     borderColor: color,
     backgroundColor: toFillColor(color),
     fill: true,
@@ -44,6 +40,13 @@ export function createDataset(key: string, color: string, points: ParsedValue[])
     cubicInterpolationMode: 'monotone' as const,
     pointRadius: 0,
     tension: 0.28,
+  };
+}
+
+export function createDataset(key: string, color: string, points: ParsedValue[]): PlotterDataset {
+  return {
+    ...seriesStyle(key, color),
+    data: points.map(({ timestamp, value }) => ({ x: timestamp, y: value })),
   };
 }
 

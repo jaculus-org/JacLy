@@ -8,7 +8,8 @@ import type { ConsoleBusService } from '../services/console-bus-service';
 import type { AddToConsole, ConsoleEntry, ConsoleType } from '../types/types';
 import { ConsoleContext, type ConsoleContextValue } from './console-context';
 
-const defaultTelemetryService = new ConsoleTelemetryService();
+// The console bus bounds retained entries; count-based plots can use the whole buffer.
+const defaultTelemetryService = new ConsoleTelemetryService(Number.POSITIVE_INFINITY);
 
 function isAppendOnlyUpdate(previousEntries: ConsoleEntry[], nextEntries: ConsoleEntry[]): boolean {
   if (nextEntries.length < previousEntries.length) {

@@ -99,7 +99,7 @@ export const ConsolePlotterChart = memo(function ConsolePlotterChart() {
     }
 
     if (isChartPaused) {
-      const pausedSelectionSignature = `${availableKeySignature}|${selectedKeySignature}`;
+      const pausedSelectionSignature = `${availableKeySignature}|${selectedKeySignature}|${meta.durationMs}`;
       if (pausedSelectionSignatureRef.current === pausedSelectionSignature) {
         return;
       }
