@@ -6,6 +6,8 @@ export function collectImports(state: EngineState, workspace: WorkspaceSvg): str
   const blocks = workspace.getAllBlocks(false);
   const uniqueImports = new Set<string>();
   for (const block of blocks) {
+    if (!block.isEnabled() || block.getInheritedDisabled()) continue;
+
     for (const imp of getImportsForBlock(state, block.type)) {
       uniqueImports.add(imp);
     }

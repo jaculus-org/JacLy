@@ -160,6 +160,7 @@ export function JaclyEditor({
       workspaceConfiguration={{
         theme: getBlocklyTheme(theme),
         renderer: 'zelos',
+        media: `https://cdn.jsdelivr.net/npm/blockly@${Blockly.VERSION}/media/`,
         trashcan: true,
         comments: true,
         sounds: false,
