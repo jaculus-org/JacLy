@@ -13,7 +13,7 @@ export function FileExplorerPanel() {
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
-        <div className="flex-1 overflow-auto p-1 min-h-full">
+        <div className="h-full overflow-auto p-1">
           <FileExplorerTree />
         </div>
       </ContextMenuTrigger>
