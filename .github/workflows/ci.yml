@@ -9,7 +9,7 @@ env:
 
 jobs:
   ci:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout repository
@@ -71,12 +71,16 @@ jobs:
       - name: Build packages
         run: pnpm build
 
-      - name: Install Playwright Browsers
-        run: pnpm --filter "@jaculus/jacly-web" exec playwright install --with-deps
-
-        # Playwright tests
-      - name: Run tests (also Playwright)
+      - name: Run unit tests
         run: pnpm test
+
+      - name: Install Playwright Chromium
+        run: pnpm --filter "@jaculus/jacly-web" exec playwright install --with-deps chromium
+
+      - name: Run Blockly production smoke test
+        env:
+          JACLY_PLAYWRIGHT_PREVIEW: '1'
+        run: pnpm --filter "@jaculus/jacly-web" test:playwright --project=chromium blockly-smoke.spec.ts
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
@@ -86,7 +90,7 @@ jobs:
           retention-days: 30
 
   pre-commit:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     name: Validate pre-commit hooks
 
     steps:
@@ -115,9 +119,6 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Install Playwright Browsers
-        run: pnpm --filter "@jaculus/jacly-web" exec playwright install --with-deps
 
       - name: Run comprehensive CI check
         run: pnpm check-all
