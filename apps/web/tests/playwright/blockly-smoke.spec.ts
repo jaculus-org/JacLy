@@ -262,3 +262,69 @@ test('creates a project, connects blocks, zooms and restores blocks and code', a
   await expect(record.locator('.smoke_read')).toBeVisible();
   await expectGeneratedCode();
 });
+
+test('keeps panel sizing and imported files after reopening a project', async ({ page }) => {
+  test.setTimeout(60_000);
+  await serveTemplate(page);
+  await page.goto('/project/new?type=jacly');
+  await page.getByPlaceholder(/my awesome project/i).fill('Panel and import review');
+  await page.getByRole('button', { name: new RegExp(templateId) }).click();
+  await page.getByRole('button', { name: /create project/i }).click();
+  await expect(page).toHaveURL(/\/project\/(?!new)[^/?]+/);
+  const workspace = page.locator('.blocklyMainBackground');
+  await expect(workspace).toBeVisible();
+
+  const explorer = page
+    .locator('.flexlayout__border_button')
+    .filter({ hasText: /^File Explorer$/ });
+  const generated = page
+    .locator('.flexlayout__border_button')
+    .filter({ hasText: /^Generated Code$/ });
+  await explorer.click();
+  await page.getByText('src', { exact: true }).click({ button: 'right' });
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('menuitem', { name: 'Upload files' }).click();
+  const bytes = Buffer.from([0, 0xff, 0x80, 0x0a]);
+  await (await chooser).setFiles([
+    { name: 'sample.bin', mimeType: 'application/octet-stream', buffer: bytes },
+    {
+      name: 'preview.ts',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('export const preview = 42;'),
+    },
+  ]);
+  await expect(page.getByText('sample.bin', { exact: true })).toBeVisible();
+  await expect(page.getByText('preview.ts', { exact: true })).toBeVisible();
+
+  await generated.click();
+  await expect(generated).toHaveClass(/border_button--selected/);
+  const width = async () => (await workspace.boundingBox())?.width ?? 0;
+  const initial = await width();
+  const splitters = await page.locator('.flexlayout__splitter').all();
+  const bounds = await Promise.all(splitters.map((splitter) => splitter.boundingBox()));
+  const right = bounds.filter((box) => box && box.width < box.height).at(-1);
+  expect(right).toBeTruthy();
+  const x = right!.x + right!.width / 2;
+  const y = right!.y + right!.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 90, y, { steps: 12 });
+  await page.mouse.up();
+  await expect.poll(width).toBeLessThan(initial - 40);
+  const resized = await width();
+
+  await page.reload();
+  await expect(workspace).toBeVisible();
+  await expect(generated).toHaveClass(/border_button--selected/);
+  await expect.poll(width).toBeCloseTo(resized, 0);
+  await page.getByText('src', { exact: true }).dblclick();
+  await page.getByText('preview.ts', { exact: true }).click();
+  await expect(
+    page.locator('.monaco-editor .view-lines').filter({ hasText: /preview.*42/ }),
+  ).toBeVisible();
+  const restored = await page.evaluate(async () => {
+    const root = location.pathname.split('/').at(-1);
+    return Array.from(await window.fsp!.readFile(`/${root}/src/sample.bin`));
+  });
+  expect(restored).toEqual(Array.from(bytes));
+});
