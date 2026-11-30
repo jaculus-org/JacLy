@@ -327,4 +327,11 @@ test('keeps panel sizing and imported files after reopening a project', async ({
     return Array.from(await window.fsp!.readFile(`/${root}/src/sample.bin`));
   });
   expect(restored).toEqual(Array.from(bytes));
+
+  const popupPromise = page.waitForEvent('popup');
+  await page.getByRole('button', { name: 'Pop out panel' }).click();
+  const popup = await popupPromise;
+  await expect(popup.locator('.monaco-editor')).toBeVisible();
+  await popup.close();
+  await expect(page.locator('.monaco-editor').filter({ hasText: /preview.*42/ })).toBeVisible();
 });
