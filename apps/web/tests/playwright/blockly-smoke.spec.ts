@@ -6,6 +6,7 @@ const templateId = 'template-blockly-smoke';
 const registry = /^(https:\/\/registry\.jaculus\.org|http:\/\/127\.0\.0\.1:3737)\//;
 
 const libraryId = 'smoke-blocks';
+const sensorLibraryId = 'smoke-sensors';
 
 function packageBundle(manifest: object, files: Record<string, object>) {
   const archive = new Archive();
@@ -21,7 +22,7 @@ async function serveTemplate(page: Page) {
     {
       name: templateId,
       version: '1.0.0',
-      dependencies: { [libraryId]: '1.0.0' },
+      dependencies: { [libraryId]: '1.0.0', [sensorLibraryId]: '1.0.0' },
       jaculus: { packageFormat: 1 },
     },
     { 'src/index.jacly': {} },
@@ -57,16 +58,48 @@ async function serveTemplate(page: Page) {
     },
   });
 
+  const sensorManifest = { ...libraryManifest, name: sensorLibraryId };
+  const sensorLibrary = packageBundle(sensorManifest, {
+    'blocks/sensors.jacly.json': {
+      category: 'sensors',
+      name: 'Smoke sensors',
+      colour: '#13875f',
+      contents: [
+        {
+          kind: 'block',
+          type: 'smoke_record',
+          message0: 'record value $[VALUE]',
+          args0: [{ type: 'input_value', name: 'VALUE', check: 'Number' }],
+          previousStatement: null,
+          nextStatement: null,
+          code: 'record($[VALUE]);',
+        },
+        {
+          kind: 'block',
+          type: 'smoke_read',
+          message0: 'read sensor',
+          output: 'Number',
+          code: 'readSensor()',
+        },
+      ],
+    },
+  });
+
   await page.route(registry, async (route) => {
     const { pathname } = new URL(route.request().url());
     switch (pathname) {
       case '/list.json':
         await route.fulfill({
-          json: [{ id: templateId, projectType: 'jacly', isTemplate: true }, { id: libraryId }],
+          json: [
+            { id: templateId, projectType: 'jacly', isTemplate: true },
+            { id: libraryId },
+            { id: sensorLibraryId },
+          ],
         });
         break;
       case `/${templateId}/versions.json`:
       case `/${libraryId}/versions.json`:
+      case `/${sensorLibraryId}/versions.json`:
         await route.fulfill({ json: [{ version: '1.0.0' }] });
         break;
       case `/${templateId}/1.0.0/package.tar.gz`:
@@ -77,6 +110,12 @@ async function serveTemplate(page: Page) {
         break;
       case `/${libraryId}/1.0.0/package.tar.gz`:
         await route.fulfill({ body: library, contentType: 'application/gzip' });
+        break;
+      case `/${sensorLibraryId}/1.0.0/package.json`:
+        await route.fulfill({ json: sensorManifest });
+        break;
+      case `/${sensorLibraryId}/1.0.0/package.tar.gz`:
+        await route.fulfill({ body: sensorLibrary, contentType: 'application/gzip' });
         break;
       default:
         await route.fulfill({ status: 404 });
@@ -94,6 +133,24 @@ async function dragBlock(page: Page, block: Locator, x: number, y: number) {
   await page.mouse.up();
 }
 
+async function connectionPoint(block: Locator, inputName?: string) {
+  return block.evaluate((element, input) => {
+    type Connection = { x: number; y: number };
+    const path = element.querySelector(':scope > .blocklyPath') as SVGPathElement & {
+      tooltip: {
+        outputConnection: Connection;
+        getInput: (name: string) => { connection: Connection };
+      };
+    };
+    const connection = input
+      ? path.tooltip.getInput(input).connection
+      : path.tooltip.outputConnection;
+    const canvas = element.closest<SVGGraphicsElement>('.blocklyBlockCanvas')!;
+    const point = new DOMPoint(connection.x, connection.y).matrixTransform(canvas.getScreenCTM()!);
+    return { x: point.x, y: point.y };
+  }, inputName);
+}
+
 test.use({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
 
 test('creates a project, connects blocks, zooms and restores blocks and code', async ({ page }) => {
@@ -105,7 +162,7 @@ test('creates a project, connects blocks, zooms and restores blocks and code', a
 
   const [spriteResponse] = await Promise.all([
     page.waitForResponse(
-      /^https:\/\/cdn\.jsdelivr\.net\/npm\/blockly@12[^/]*\/media\/sprites\.png$/,
+      /^https:\/\/cdn\.jsdelivr\.net\/npm\/blockly@13[^/]*\/media\/sprites\.svg$/,
       { timeout: 15_000 },
     ),
     page.getByRole('button', { name: /create project/i }).click(),
@@ -118,7 +175,9 @@ test('creates a project, connects blocks, zooms and restores blocks and code', a
   const controls = page.locator('.blocklyZoom image, .blocklyTrash image');
   await expect(controls).toHaveCount(5);
   for (const control of await controls.all()) {
-    await expect(control).toHaveAttribute('xlink:href', spriteResponse.url());
+    expect(await control.evaluate((image: SVGImageElement) => image.href.baseVal)).toBe(
+      spriteResponse.url(),
+    );
   }
 
   const leftPanel = page.locator('.flexlayout__border_left .flexlayout__border_button--selected');
@@ -140,13 +199,39 @@ test('creates a project, connects blocks, zooms and restores blocks and code', a
   await dragBlock(page, flyout.locator('.smoke_log'), entryBounds.x + 80, entryBounds.y + 34);
   await expect(entry.locator('.smoke_log')).toBeVisible();
 
+  const sensors = page.getByRole('treeitem', { name: 'Smoke sensors', exact: true });
+  await sensors.click();
+  const logBounds = (await entry.locator('.smoke_log').boundingBox())!;
+  await dragBlock(
+    page,
+    flyout.locator('.smoke_record'),
+    logBounds.x + 12,
+    logBounds.y + logBounds.height + 10,
+  );
+  const record = entry.locator('.smoke_log .smoke_record');
+  await expect(record).toBeVisible();
+
+  await sensors.click();
+  const read = flyout.locator('.smoke_read');
+  await expect(read).toBeVisible();
+  const readBounds = (await read.boundingBox())!;
+  const output = await connectionPoint(read);
+  const input = await connectionPoint(record, 'VALUE');
+  await dragBlock(
+    page,
+    read,
+    input.x + readBounds.x + 12 - output.x,
+    input.y + readBounds.y + 12 - output.y,
+  );
+  await expect(record.locator('.smoke_read')).toBeVisible();
+
   const panel = page.locator('.flexlayout__border_button').filter({ hasText: /^Generated Code$/ });
   const code = page.locator('.monaco-editor .view-lines');
   const scale = () => canvas.evaluate((element: SVGGraphicsElement) => element.getCTM()?.a ?? 0);
   const clickZoom = async (selector: string) => {
     const control = page.locator(selector);
     await expect(control).toBeVisible();
-    // Blockly 12 clips a larger sprite. Its SVG bounding box includes hidden pixels.
+    // Blockly clips a larger sprite. Its SVG bounding box includes hidden pixels.
     const { x, y } = await control.evaluate((element: SVGGraphicsElement) => {
       const point = new DOMPoint(16, 16).matrixTransform(element.getScreenCTM()!);
       return { x: point.x, y: point.y };
@@ -167,11 +252,13 @@ test('creates a project, connects blocks, zooms and restores blocks and code', a
       .poll(async () => (await code.innerText({ timeout: 1000 })).replaceAll('\u00a0', ' '), {
         timeout: 20_000,
       })
-      .toMatch(/onStart\(\(\) => \{\s*console\.log\('smoke message'\);\s*\}\);/);
+      .toMatch(
+        /onStart\(\(\) => \{\s*console\.log\('smoke message'\);\s*record\(readSensor\(\)\);\s*\}\);/,
+      );
   await expectGeneratedCode();
   await zoom();
 
   await page.reload();
-  await expect(entry.locator('.smoke_log')).toBeVisible();
+  await expect(record.locator('.smoke_read')).toBeVisible();
   await expectGeneratedCode();
 });
