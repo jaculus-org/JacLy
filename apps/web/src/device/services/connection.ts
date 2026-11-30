@@ -144,6 +144,10 @@ export function isWokwiAvailable(): boolean {
 
 const simulatorStreams = new WeakMap<JacDevice, JacStreamWokwi>();
 
+export function getSimulatorStream(device: JacDevice | null) {
+  return device ? simulatorStreams.get(device) : undefined;
+}
+
 function sameSimulatorBundle(previous: ProjectBundle, next: ProjectBundle) {
   if (
     previous.dirs.size !== next.dirs.size ||
@@ -163,7 +167,7 @@ function sameSimulatorBundle(previous: ProjectBundle, next: ProjectBundle) {
 }
 
 export async function runSimulator(device: JacDevice) {
-  const stream = simulatorStreams.get(device);
+  const stream = getSimulatorStream(device);
   if (!stream) throw new Error('Simulator is not connected');
   await stream.startSimulation();
 }

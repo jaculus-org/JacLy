@@ -4,5 +4,5 @@ export type { WokwiSimulatorContextValue, WokwiSimulatorState } from './react/co
 export { useWokwiSimulator, WokwiSimulatorContext } from './react/context';
 export { WokwiEmbed } from './react/embed';
 export { WokwiSimulatorProvider } from './react/provider';
-export type { JacStreamWokwiHandlers } from './stream/wokwi';
+export type { JacStreamWokwiHandlers, WokwiBootState } from './stream/wokwi';
 export { JacStreamWokwi, WokwiError } from './stream/wokwi';

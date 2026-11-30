@@ -376,7 +376,9 @@ test('keeps panel sizing and imported files after reopening a project', async ({
   await expect(page.locator('.monaco-editor').filter({ hasText: /preview.*42/ })).toBeVisible();
 });
 
-test('boots a project and its modules on a Wokwi ESP32-S3 with a wired LED', async ({ page }) => {
+test('boots a project and its modules on a Wokwi ESP32-S3 with a wired LED', async ({
+  page,
+}, testInfo) => {
   test.skip(!process.env.JACLY_WOKWI_LIVE, 'Requires the live Wokwi embed');
   test.setTimeout(120_000);
   const wokwiBuildRequests: string[] = [];
@@ -456,11 +458,23 @@ setInterval(() => {
   await page.locator('header').getByRole('combobox').click();
   await page.getByRole('option', { name: 'Wokwi Simulator' }).press('Enter');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
-  await expect(page.locator('#wokwi-embed')).toBeVisible();
+  const embed = page.locator('#wokwi-embed');
+  const booting = page.getByRole('status').filter({ hasText: 'Booting Jaculus' });
+  await expect(embed).toBeVisible();
+  await expect(booting).toBeVisible({ timeout: 30_000 });
+  await expect(embed).toHaveAttribute('aria-busy', 'true');
+  const bootScreenshot = testInfo.outputPath('simulator-booting.png');
+  await page.screenshot({ path: bootScreenshot });
+  await testInfo.attach('simulator-booting', {
+    path: bootScreenshot,
+    contentType: 'image/png',
+  });
   await expect(page.getByText('preloaded-gpio:1', { exact: true }).first()).toBeVisible({
     timeout: 60_000,
   });
   await expect(page.getByText('preloaded-gpio:0', { exact: true }).first()).toBeVisible();
+  await expect(booting).toBeHidden();
+  await expect(embed).toHaveAttribute('aria-busy', 'false');
 
   const simulator = page.frameLocator('#wokwi-embed');
 
@@ -472,9 +486,11 @@ setInterval(() => {
     );
   });
   await page.getByRole('button', { name: 'Run simulator' }).click();
+  await expect(booting).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('preloaded-toolbar:1', { exact: true }).first()).toBeVisible({
     timeout: 60_000,
   });
+  await expect(booting).toBeHidden();
 
   const responsesFor = (command: string) =>
     protocolResponses.filter((response) => response === command).length;

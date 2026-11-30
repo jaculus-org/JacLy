@@ -13,6 +13,12 @@ export interface JacStreamWokwiHandlers {
   handleReadFirmware: () => Promise<Uint8Array>;
 }
 
+export type WokwiBootState = 'preparing' | 'booting' | 'ready' | 'failed' | 'timeout';
+
+const bootTimeoutMs = 60_000;
+// Emitted by the bundled Jaculus firmware after it configures the JS machine.
+const machineConfigured = 'machine configured';
+
 export class WokwiError extends Error {
   constructor(message: string) {
     super(message);
@@ -28,6 +34,11 @@ export class JacStreamWokwi implements Duplex {
   private isStarting = false;
   private firmwareRevision = 0;
   private lastFirmware?: { bytes: Uint8Array; name: string };
+  private bootState: WokwiBootState = 'preparing';
+  private bootListeners = new Set<() => void>();
+  private bootTimer?: ReturnType<typeof setTimeout>;
+  private bootLogTail?: string;
+  private bootDecoder = new TextDecoder();
   private boundHandleMessage: (event: MessageEvent) => Promise<void>;
 
   private dataCallback?: (data: Uint8Array) => void;
@@ -39,6 +50,41 @@ export class JacStreamWokwi implements Duplex {
     this.handlers = handlers;
     this.boundHandleMessage = this.handleMessage.bind(this);
     window.addEventListener('message', this.boundHandleMessage);
+    this.beginPreparation();
+  }
+
+  public getBootState = (): WokwiBootState => this.bootState;
+
+  public subscribeToBoot = (listener: () => void) => {
+    this.bootListeners.add(listener);
+    return () => {
+      this.bootListeners.delete(listener);
+    };
+  };
+
+  private setBootState(state: WokwiBootState) {
+    if (state !== 'preparing' && state !== 'booting') clearTimeout(this.bootTimer);
+    if (this.bootState === state) return;
+    this.bootState = state;
+    for (const listener of this.bootListeners) listener();
+  }
+
+  private beginPreparation() {
+    clearTimeout(this.bootTimer);
+    this.bootLogTail = undefined;
+    this.setBootState('preparing');
+    this.bootTimer = setTimeout(() => this.setBootState('timeout'), bootTimeoutMs);
+  }
+
+  private trackBootLog(bytes: Uint8Array) {
+    if (
+      this.bootLogTail === undefined ||
+      (this.bootState !== 'booting' && this.bootState !== 'timeout')
+    )
+      return;
+    const log = this.bootLogTail + this.bootDecoder.decode(bytes, { stream: true });
+    if (log.includes(machineConfigured)) this.setBootState('ready');
+    else this.bootLogTail = log.slice(-(machineConfigured.length - 1));
   }
 
   public onData(callback?: (data: Uint8Array) => void): void {
@@ -100,6 +146,7 @@ export class JacStreamWokwi implements Duplex {
           await this.client.sendCommand('diagram:listen');
           await this.startSimulation();
         } catch (error) {
+          this.setBootState('failed');
           this.emitError(
             new WokwiError(
               `Failed to upload files: ${error instanceof Error ? error.message : 'unknown error'}`,
@@ -109,7 +156,9 @@ export class JacStreamWokwi implements Duplex {
       };
 
       this.client.listen('serial-monitor:data', (event: APIEvent<SerialMonitorDataPayload>) => {
-        this.emitData(new Uint8Array(event.payload.bytes));
+        const bytes = new Uint8Array(event.payload.bytes);
+        this.trackBootLog(bytes);
+        this.emitData(bytes);
       });
 
       this.client.onError = (error) => {
@@ -136,6 +185,7 @@ export class JacStreamWokwi implements Duplex {
     if (this.isStarting) throw new WokwiError('Simulator is already starting');
 
     this.isStarting = true;
+    this.beginPreparation();
     try {
       const firmware = await this.handlers.handleReadFirmware();
       if (this.client !== client) throw new WokwiError('Simulator disconnected during startup');
@@ -154,8 +204,14 @@ export class JacStreamWokwi implements Duplex {
         this.lastFirmware = uploaded;
       }
       this.logger.info('Starting Wokwi simulation');
+      this.bootLogTail = '';
+      this.bootDecoder = new TextDecoder();
+      clearTimeout(this.bootTimer);
+      this.setBootState('booting');
+      this.bootTimer = setTimeout(() => this.setBootState('timeout'), bootTimeoutMs);
       await client.simStart({ firmware: uploaded.name });
     } catch (error) {
+      this.setBootState('failed');
       throw new WokwiError(
         `Failed to start simulation: ${error instanceof Error ? error.message : 'unknown error'}`,
       );
@@ -167,6 +223,7 @@ export class JacStreamWokwi implements Duplex {
   private cleanupConnection(): void {
     if (this.isDestroyed) return;
     this.isDestroyed = true;
+    clearTimeout(this.bootTimer);
 
     this.logger.warn('Wokwi connection ended');
     window.removeEventListener('message', this.boundHandleMessage);
