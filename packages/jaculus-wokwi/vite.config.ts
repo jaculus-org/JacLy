@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [
     react(),
     dts({
-      tsconfigPath: path.resolve(__dirname, './tsconfig.json'),
+      tsconfigPath: path.resolve(import.meta.dirname, './tsconfig.json'),
       outDir: 'dist',
       entryRoot: 'src',
     }),
@@ -18,11 +18,11 @@ export default defineConfig({
     sourcemap: true,
     lib: {
       entry: {
-        index: path.resolve(__dirname, './src/index.ts'),
+        index: path.resolve(import.meta.dirname, './src/index.ts'),
       },
       formats: ['es'],
     },
-    rollupOptions: {
+    rolldownOptions: {
       external: [
         /^react($|\/)/,
         /^react-dom($|\/)/,

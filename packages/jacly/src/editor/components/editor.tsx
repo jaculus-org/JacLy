@@ -48,6 +48,7 @@ export function JaclyEditor({
     useState<Blockly.utils.toolbox.ToolboxDefinition | null>(null);
   const [sanitizedJson, setSanitizedJson] = useState<object | null>(null);
   const [editorError, setEditorError] = useState<Error | null>(null);
+  const resizeObserverRef = useRef<ResizeObserver | null>(null);
   const workspaceRef = useRef<WorkspaceSvgExtended | null>(null);
   const hasImportedWorkspaceStateRef = useRef(false);
   const prevInitialJsonRef = useRef(initialJson);
@@ -108,8 +109,17 @@ export function JaclyEditor({
     [engine, onGeneratedCode],
   );
 
+  const handleWorkspaceInject = useCallback((workspace: Blockly.WorkspaceSvg) => {
+    resizeObserverRef.current?.disconnect();
+    const observer = new ResizeObserver(() => Blockly.svgResize(workspace));
+    observer.observe(workspace.getInjectionDiv());
+    resizeObserverRef.current = observer;
+  }, []);
+
   const handleWorkspaceDispose = useCallback(
     (workspace: WorkspaceSvgExtended) => {
+      resizeObserverRef.current?.disconnect();
+      resizeObserverRef.current = null;
       if (workspaceRef.current === workspace) {
         workspaceRef.current = null;
         hasImportedWorkspaceStateRef.current = false;
@@ -181,6 +191,7 @@ export function JaclyEditor({
       }}
       initialJson={sanitizedJson}
       className="h-full w-full"
+      onInject={handleWorkspaceInject}
       onWorkspaceChange={handleWorkspaceChange}
       onJsonChange={onJsonChange}
       onDispose={handleWorkspaceDispose}

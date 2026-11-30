@@ -7,14 +7,14 @@ export default defineConfig({
   plugins: [
     libInjectCss(),
     dts({
-      tsconfigPath: path.resolve(__dirname, './tsconfig.json'),
+      tsconfigPath: path.resolve(import.meta.dirname, './tsconfig.json'),
       outDir: 'dist',
       entryRoot: 'src',
     }),
   ],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': path.resolve(import.meta.dirname, './src'),
     },
   },
   build: {
@@ -24,19 +24,19 @@ export default defineConfig({
     cssCodeSplit: true,
     lib: {
       entry: {
-        'editor/index': path.resolve(__dirname, './src/editor/index.tsx'),
-        'project/index': path.resolve(__dirname, './src/project/index.ts'),
-        'schema/index': path.resolve(__dirname, './src/schema/index.ts'),
-        'blocks/index': path.resolve(__dirname, './src/blocks/index.ts'),
-        'toolbox/index': path.resolve(__dirname, './src/toolbox/index.ts'),
-        'codegen/index': path.resolve(__dirname, './src/codegen/index.ts'),
-        'workspace/index': path.resolve(__dirname, './src/workspace/index.ts'),
-        'engine/index': path.resolve(__dirname, './src/engine/index.ts'),
-        'utils/index': path.resolve(__dirname, './src/utils/index.ts'),
+        'editor/index': path.resolve(import.meta.dirname, './src/editor/index.tsx'),
+        'project/index': path.resolve(import.meta.dirname, './src/project/index.ts'),
+        'schema/index': path.resolve(import.meta.dirname, './src/schema/index.ts'),
+        'blocks/index': path.resolve(import.meta.dirname, './src/blocks/index.ts'),
+        'toolbox/index': path.resolve(import.meta.dirname, './src/toolbox/index.ts'),
+        'codegen/index': path.resolve(import.meta.dirname, './src/codegen/index.ts'),
+        'workspace/index': path.resolve(import.meta.dirname, './src/workspace/index.ts'),
+        'engine/index': path.resolve(import.meta.dirname, './src/engine/index.ts'),
+        'utils/index': path.resolve(import.meta.dirname, './src/utils/index.ts'),
       },
       formats: ['es'],
     },
-    rollupOptions: {
+    rolldownOptions: {
       external: [
         /^fs($|\/)/,
         /^path($|\/)/,

@@ -154,9 +154,9 @@ async function connectionPoint(block: Locator, inputName?: string) {
 test.use({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
 
 test('creates a project, connects blocks, zooms and restores blocks and code', async ({ page }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(120_000);
   await serveTemplate(page);
-  await page.goto('/project/new?type=jacly');
+  await page.goto('/project/new?type=jacly', { waitUntil: 'domcontentloaded' });
   await page.getByPlaceholder(/my awesome project/i).fill('Blockly smoke');
   await page.getByRole('button', { name: new RegExp(templateId) }).click();
 
@@ -256,9 +256,122 @@ test('creates a project, connects blocks, zooms and restores blocks and code', a
         /onStart\(\(\) => \{\s*console\.log\('smoke message'\);\s*record\(readSensor\(\)\);\s*\}\);/,
       );
   await expectGeneratedCode();
+  const updateGeneratedFile = (appendMarker: boolean) =>
+    page.evaluate(async (append) => {
+      const root = location.pathname.split('/').at(-1);
+      const file = `/${root}/build/index.js`;
+      const temporary = `${file}.test-tmp`;
+      const marker = '// Atomic replacement observed';
+      const fs = window.fsp!;
+      const previous = await fs.readFile(file, 'utf8');
+      const content = append ? `${previous}\n${marker}\n` : previous.replace(`\n${marker}\n`, '');
+      await fs.writeFile(temporary, content, 'utf8');
+      await fs.rename(temporary, file);
+    }, appendMarker);
+  await updateGeneratedFile(true);
+  await expect(code).toContainText('Atomic replacement observed');
+  await updateGeneratedFile(false);
+  await expect(code).not.toContainText('Atomic replacement observed');
   await zoom();
 
   await page.reload();
   await expect(record.locator('.smoke_read')).toBeVisible();
   await expectGeneratedCode();
+});
+
+test('keeps panel sizing and imported files after reopening a project', async ({ page }) => {
+  test.setTimeout(120_000);
+  await serveTemplate(page);
+  await page.goto('/project/new?type=jacly', { waitUntil: 'domcontentloaded' });
+  await page.getByPlaceholder(/my awesome project/i).fill('Panel and import review');
+  await page.getByRole('button', { name: new RegExp(templateId) }).click();
+  await page.getByRole('button', { name: /create project/i }).click();
+  await expect(page).toHaveURL(/\/project\/(?!new)[^/?]+/);
+  const workspace = page.locator('.blocklyMainBackground');
+  await expect(workspace).toBeVisible();
+
+  const explorer = page
+    .locator('.flexlayout__border_button')
+    .filter({ hasText: /^File Explorer$/ });
+  const generated = page
+    .locator('.flexlayout__border_button')
+    .filter({ hasText: /^Generated Code$/ });
+  const themeToggle = page.getByRole('button', { name: 'Toggle Theme' });
+  for (const theme of ['Dark', 'Light']) {
+    await themeToggle.click();
+    await page.getByRole('menuitem', { name: theme, exact: true }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme.toLowerCase());
+    await expect(generated).toHaveCSS('border-top-style', 'solid');
+    await expect(generated).toHaveCSS('border-top-width', '1px');
+  }
+  await explorer.click();
+  await page.getByText('src', { exact: true }).click({ button: 'right' });
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('menuitem', { name: 'Upload files' }).click();
+  const bytes = Buffer.from([0, 0xff, 0x80, 0x0a]);
+  await (await chooser).setFiles([
+    { name: 'sample.bin', mimeType: 'application/octet-stream', buffer: bytes },
+    {
+      name: 'preview.ts',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('export const preview = 42;'),
+    },
+  ]);
+  await expect(page.getByText('sample.bin', { exact: true })).toBeVisible();
+  await expect(page.getByText('preview.ts', { exact: true })).toBeVisible();
+
+  await generated.click();
+  await expect(generated).toHaveClass(/border_button--selected/);
+  const width = async () => (await workspace.boundingBox())?.width ?? 0;
+  const initial = await width();
+  const splitters = await page.locator('.flexlayout__splitter').all();
+  const bounds = await Promise.all(splitters.map((splitter) => splitter.boundingBox()));
+  const right = bounds.filter((box) => box && box.width < box.height).at(-1);
+  expect(right).toBeTruthy();
+  const x = right!.x + right!.width / 2;
+  const y = right!.y + right!.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 90, y, { steps: 12 });
+  await page.mouse.up();
+  await expect.poll(width).toBeLessThan(initial - 40);
+  const resized = await width();
+
+  await page.reload();
+  await expect(workspace).toBeVisible();
+  await expect(generated).toHaveClass(/border_button--selected/);
+  await expect.poll(width).toBeCloseTo(resized, 0);
+  await page.getByText('src', { exact: true }).dblclick();
+  await page.getByText('preview.ts', { exact: true }).click();
+  await expect(
+    page.locator('.monaco-editor .view-lines').filter({ hasText: /preview.*42/ }),
+  ).toBeVisible();
+  const restored = await page.evaluate(async () => {
+    const root = location.pathname.split('/').at(-1);
+    return Array.from(await window.fsp!.readFile(`/${root}/src/sample.bin`));
+  });
+  expect(restored).toEqual(Array.from(bytes));
+
+  await page.getByRole('button', { name: 'Pop out panel' }).click();
+  // In React Strict Mode the first popout may close during the extra effect cleanup.
+  let popup: Page | undefined;
+  await expect
+    .poll(async () => {
+      for (const candidate of page.context().pages()) {
+        if (
+          candidate !== page &&
+          (await candidate
+            .locator('.monaco-editor')
+            .isVisible()
+            .catch(() => false))
+        ) {
+          popup = candidate;
+          return true;
+        }
+      }
+      return false;
+    })
+    .toBe(true);
+  await popup!.close();
+  await expect(page.locator('.monaco-editor').filter({ hasText: /preview.*42/ })).toBeVisible();
 });

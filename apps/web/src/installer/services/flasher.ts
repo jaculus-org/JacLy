@@ -1,7 +1,7 @@
 import { type Manifest, parseManifest } from '@jaculus/firmware/manifest';
 import { Archive } from '@obsidize/tar-browserify';
 import type { ESPLoader, FlashSizeValues, IEspLoaderTerminal } from 'esptool-js';
-import pako from 'pako';
+import { ungzip } from 'pako';
 
 export interface FlashProgress {
   stage: 'downloading' | 'extracting' | 'flashing';
@@ -60,7 +60,7 @@ export class ESP32Flasher {
     });
 
     this.terminal.writeLine('Decompressing...');
-    const decompressed = pako.ungzip(new Uint8Array(arrayBuffer));
+    const decompressed = ungzip(new Uint8Array(arrayBuffer));
 
     this.terminal.writeLine('Extracting files...');
 
