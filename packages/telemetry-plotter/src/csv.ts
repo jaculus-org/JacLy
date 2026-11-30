@@ -31,7 +31,7 @@ function csvCell(value: string) {
 }
 
 /** Emit one column per series and preserve multiple samples with the same timestamp. */
-export function telemetryToCsv(history: KeyValueHistoryMap): string | undefined {
+export function telemetryToCsv(history: KeyValueHistoryMap, timeZone?: string): string | undefined {
   const columns = Object.keys(history).sort();
   const rows = new Map<number, Map<number, number[]>>();
 
@@ -52,9 +52,14 @@ export function telemetryToCsv(history: KeyValueHistoryMap): string | undefined 
   }
 
   if (!rows.size) return undefined;
-  const lines = [['time (UTC)', ...columns].map(csvCell).join(',')];
+  const clock = new Intl.DateTimeFormat('en-GB', { timeZone, timeZoneName: 'longOffset' });
+  const lines = [['time (local)', ...columns].map(csvCell).join(',')];
   for (const [timestamp, row] of [...rows].sort(([left], [right]) => left - right)) {
-    const time = new Date(timestamp).toISOString();
+    const zone = clock.formatToParts(timestamp).find((part) => part.type === 'timeZoneName');
+    const offset = zone?.value.slice(3) || '+00:00';
+    const [hours, minutes] = offset.slice(1).split(':').map(Number);
+    const offsetMinutes = (offset.startsWith('-') ? -1 : 1) * (hours * 60 + minutes);
+    const time = new Date(timestamp + offsetMinutes * 60_000).toISOString().replace('Z', offset);
     const count = Math.max(...[...row.values()].map((values) => values.length));
     for (let index = 0; index < count; index += 1) {
       lines.push([time, ...columns.map((_, column) => row.get(column)?.[index] ?? '')].join(','));
