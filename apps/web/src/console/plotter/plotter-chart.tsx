@@ -4,7 +4,7 @@ import { Card } from '@/ui/components/card';
 import 'chartjs-adapter-luxon';
 import { cloneHistoryMap } from '@jaculus/telemetry-plotter';
 import type { ChartData, ChartOptions } from 'chart.js';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Line } from 'react-chartjs-2';
 import {
   type PausedChartSnapshot,
@@ -13,14 +13,25 @@ import {
   syncDatasets,
 } from './plotter-chart-config';
 import { useConsolePlotter } from './plotter-context';
+import { type ReadVisibleTelemetry, readChartTelemetry } from './plotter-export';
 import './plotter-chart-setup';
 
-export const ConsolePlotterChart = memo(function ConsolePlotterChart() {
+export const ConsolePlotterChart = memo(function ConsolePlotterChart({
+  visible,
+}: {
+  visible: RefObject<ReadVisibleTelemetry | null>;
+}) {
   const { state, meta } = useConsolePlotter();
   const {
     state: { connectionStatus },
   } = useJacDevice();
   const chartRef = useRef<PlotterChart | undefined>(undefined);
+  useEffect(() => {
+    visible.current = () => readChartTelemetry(chartRef.current);
+    return () => {
+      visible.current = null;
+    };
+  }, [visible]);
   const historyRef = useRef(state.history);
   const selectedKeysRef = useRef(state.selectedKeys);
   const lastRenderedTimestampsRef = useRef<Record<string, number>>({});
