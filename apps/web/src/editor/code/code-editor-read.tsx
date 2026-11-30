@@ -53,7 +53,11 @@ function useReadOnlyFileContent(projectPath: string, filePath: string, fs: FSInt
         const updatedContent = await fs.promises.readFile(fullPath, 'utf-8');
         updateCode(updatedContent);
       } catch (error) {
-        updateCode(getErrorMessage(error, 'Error reloading file'));
+        if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+          updateCode('File was renamed or deleted.');
+        } else {
+          updateCode(getErrorMessage(error, 'Error reloading file'));
+        }
       }
     };
 
@@ -65,18 +69,8 @@ function useReadOnlyFileContent(projectPath: string, filePath: string, fs: FSInt
     };
 
     const startWatching = () => {
-      watcher = fs.watch(fullPath, (eventType) => {
-        if (disposed) {
-          return;
-        }
-
-        if (eventType === 'rename') {
-          updateCode('File was renamed or deleted.');
-          return;
-        }
-
-        scheduleReload();
-      });
+      // Atomic writes can emit a rename while leaving a new file at this path.
+      watcher = fs.watch(fullPath, scheduleReload);
     };
 
     const loadFile = async () => {

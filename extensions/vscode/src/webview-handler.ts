@@ -48,7 +48,7 @@ export function setupWebviewHandler(
     const message = raw as WebviewToExtensionMessage;
 
     if (message?.type === 'ready') {
-      let initialJson: object = {};
+      let initialJson: object;
       try {
         initialJson = (JSON.parse(document.content) as object) ?? {};
       } catch {

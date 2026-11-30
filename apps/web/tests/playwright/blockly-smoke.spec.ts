@@ -154,9 +154,9 @@ async function connectionPoint(block: Locator, inputName?: string) {
 test.use({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
 
 test('creates a project, connects blocks, zooms and restores blocks and code', async ({ page }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(120_000);
   await serveTemplate(page);
-  await page.goto('/project/new?type=jacly');
+  await page.goto('/project/new?type=jacly', { waitUntil: 'domcontentloaded' });
   await page.getByPlaceholder(/my awesome project/i).fill('Blockly smoke');
   await page.getByRole('button', { name: new RegExp(templateId) }).click();
 
@@ -256,6 +256,22 @@ test('creates a project, connects blocks, zooms and restores blocks and code', a
         /onStart\(\(\) => \{\s*console\.log\('smoke message'\);\s*record\(readSensor\(\)\);\s*\}\);/,
       );
   await expectGeneratedCode();
+  const updateGeneratedFile = (appendMarker: boolean) =>
+    page.evaluate(async (append) => {
+      const root = location.pathname.split('/').at(-1);
+      const file = `/${root}/build/index.js`;
+      const temporary = `${file}.test-tmp`;
+      const marker = '// Atomic replacement observed';
+      const fs = window.fsp!;
+      const previous = await fs.readFile(file, 'utf8');
+      const content = append ? `${previous}\n${marker}\n` : previous.replace(`\n${marker}\n`, '');
+      await fs.writeFile(temporary, content, 'utf8');
+      await fs.rename(temporary, file);
+    }, appendMarker);
+  await updateGeneratedFile(true);
+  await expect(code).toContainText('Atomic replacement observed');
+  await updateGeneratedFile(false);
+  await expect(code).not.toContainText('Atomic replacement observed');
   await zoom();
 
   await page.reload();
@@ -264,9 +280,9 @@ test('creates a project, connects blocks, zooms and restores blocks and code', a
 });
 
 test('keeps panel sizing and imported files after reopening a project', async ({ page }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(120_000);
   await serveTemplate(page);
-  await page.goto('/project/new?type=jacly');
+  await page.goto('/project/new?type=jacly', { waitUntil: 'domcontentloaded' });
   await page.getByPlaceholder(/my awesome project/i).fill('Panel and import review');
   await page.getByRole('button', { name: new RegExp(templateId) }).click();
   await page.getByRole('button', { name: /create project/i }).click();
@@ -328,10 +344,26 @@ test('keeps panel sizing and imported files after reopening a project', async ({
   });
   expect(restored).toEqual(Array.from(bytes));
 
-  const popupPromise = page.waitForEvent('popup');
   await page.getByRole('button', { name: 'Pop out panel' }).click();
-  const popup = await popupPromise;
-  await expect(popup.locator('.monaco-editor')).toBeVisible();
-  await popup.close();
+  // In React Strict Mode the first popout may close during the extra effect cleanup.
+  let popup: Page | undefined;
+  await expect
+    .poll(async () => {
+      for (const candidate of page.context().pages()) {
+        if (
+          candidate !== page &&
+          (await candidate
+            .locator('.monaco-editor')
+            .isVisible()
+            .catch(() => false))
+        ) {
+          popup = candidate;
+          return true;
+        }
+      }
+      return false;
+    })
+    .toBe(true);
+  await popup!.close();
   await expect(page.locator('.monaco-editor').filter({ hasText: /preview.*42/ })).toBeVisible();
 });

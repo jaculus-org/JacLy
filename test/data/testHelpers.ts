@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Archive } from '@obsidize/tar-browserify';
 import * as chai from 'chai';
-import pako from 'pako';
+import { gzip } from 'pako';
 
 export const expect = chai.expect;
 export const registryBasePath = 'file://data/test-registry/';
@@ -34,7 +34,7 @@ export async function createTarGzPackage(sourceDir: string, outFile: string): Pr
   addFilesToArchive(sourceDir);
 
   const tarData = archive.toUint8Array();
-  const gzData = pako.gzip(tarData);
+  const gzData = gzip(tarData);
   fs.writeFileSync(outFile, gzData);
 }
 

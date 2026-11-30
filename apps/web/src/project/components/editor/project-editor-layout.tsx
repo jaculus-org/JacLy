@@ -1,6 +1,7 @@
 import * as FlexLayout from 'flexlayout-react';
 import { factory } from '../../lib/flexlayout/factory';
 import { useProjectEditor } from '../../state/project-editor-context';
+import 'flexlayout-react/style/rounded.css';
 import './flexlayout.css';
 
 export function ProjectEditorLayout() {

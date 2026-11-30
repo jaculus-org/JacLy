@@ -9,25 +9,20 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as NotFoundRouteImport } from './routes/not-found'
-import { Route as InstallerRouteImport } from './routes/installer'
-import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ProjectIndexRouteImport } from './routes/project/index'
+import { Route as AboutRouteImport } from './routes/about'
+import { Route as InstallerRouteImport } from './routes/installer'
+import { Route as NotFoundRouteImport } from './routes/not-found'
 import { Route as DocsIndexRouteImport } from './routes/docs/index'
-import { Route as ProjectNewRouteImport } from './routes/project/new'
-import { Route as ProjectImportRouteImport } from './routes/project/import'
-import { Route as ProjectProjectIdRouteImport } from './routes/project/$projectId'
 import { Route as DocsPageRouteImport } from './routes/docs/$page'
+import { Route as ProjectIndexRouteImport } from './routes/project/index'
+import { Route as ProjectProjectIdRouteImport } from './routes/project/$projectId'
+import { Route as ProjectImportRouteImport } from './routes/project/import'
+import { Route as ProjectNewRouteImport } from './routes/project/new'
 
-const NotFoundRoute = NotFoundRouteImport.update({
-  id: '/not-found',
-  path: '/not-found',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const InstallerRoute = InstallerRouteImport.update({
-  id: '/installer',
-  path: '/installer',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AboutRoute = AboutRouteImport.update({
@@ -35,14 +30,14 @@ const AboutRoute = AboutRouteImport.update({
   path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const InstallerRoute = InstallerRouteImport.update({
+  id: '/installer',
+  path: '/installer',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ProjectIndexRoute = ProjectIndexRouteImport.update({
-  id: '/project/',
-  path: '/project/',
+const NotFoundRoute = NotFoundRouteImport.update({
+  id: '/not-found',
+  path: '/not-found',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DocsIndexRoute = DocsIndexRouteImport.update({
@@ -50,14 +45,14 @@ const DocsIndexRoute = DocsIndexRouteImport.update({
   path: '/docs/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ProjectNewRoute = ProjectNewRouteImport.update({
-  id: '/project/new',
-  path: '/project/new',
+const DocsPageRoute = DocsPageRouteImport.update({
+  id: '/docs/$page',
+  path: '/docs/$page',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ProjectImportRoute = ProjectImportRouteImport.update({
-  id: '/project/import',
-  path: '/project/import',
+const ProjectIndexRoute = ProjectIndexRouteImport.update({
+  id: '/project/',
+  path: '/project/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProjectProjectIdRoute = ProjectProjectIdRouteImport.update({
@@ -65,9 +60,14 @@ const ProjectProjectIdRoute = ProjectProjectIdRouteImport.update({
   path: '/project/$projectId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DocsPageRoute = DocsPageRouteImport.update({
-  id: '/docs/$page',
-  path: '/docs/$page',
+const ProjectImportRoute = ProjectImportRouteImport.update({
+  id: '/project/import',
+  path: '/project/import',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProjectNewRoute = ProjectNewRouteImport.update({
+  id: '/project/new',
+  path: '/project/new',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -162,18 +162,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/not-found': {
-      id: '/not-found'
-      path: '/not-found'
-      fullPath: '/not-found'
-      preLoaderRoute: typeof NotFoundRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/installer': {
-      id: '/installer'
-      path: '/installer'
-      fullPath: '/installer'
-      preLoaderRoute: typeof InstallerRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/about': {
@@ -183,18 +176,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/installer': {
+      id: '/installer'
+      path: '/installer'
+      fullPath: '/installer'
+      preLoaderRoute: typeof InstallerRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/project/': {
-      id: '/project/'
-      path: '/project'
-      fullPath: '/project/'
-      preLoaderRoute: typeof ProjectIndexRouteImport
+    '/not-found': {
+      id: '/not-found'
+      path: '/not-found'
+      fullPath: '/not-found'
+      preLoaderRoute: typeof NotFoundRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/docs/': {
@@ -204,18 +197,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/project/new': {
-      id: '/project/new'
-      path: '/project/new'
-      fullPath: '/project/new'
-      preLoaderRoute: typeof ProjectNewRouteImport
+    '/docs/$page': {
+      id: '/docs/$page'
+      path: '/docs/$page'
+      fullPath: '/docs/$page'
+      preLoaderRoute: typeof DocsPageRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/project/import': {
-      id: '/project/import'
-      path: '/project/import'
-      fullPath: '/project/import'
-      preLoaderRoute: typeof ProjectImportRouteImport
+    '/project/': {
+      id: '/project/'
+      path: '/project'
+      fullPath: '/project/'
+      preLoaderRoute: typeof ProjectIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/project/$projectId': {
@@ -225,11 +218,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectProjectIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/docs/$page': {
-      id: '/docs/$page'
-      path: '/docs/$page'
-      fullPath: '/docs/$page'
-      preLoaderRoute: typeof DocsPageRouteImport
+    '/project/import': {
+      id: '/project/import'
+      path: '/project/import'
+      fullPath: '/project/import'
+      preLoaderRoute: typeof ProjectImportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/project/new': {
+      id: '/project/new'
+      path: '/project/new'
+      fullPath: '/project/new'
+      preLoaderRoute: typeof ProjectNewRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
