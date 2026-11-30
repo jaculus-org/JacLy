@@ -144,6 +144,24 @@ export function isWokwiAvailable(): boolean {
 
 const simulatorStreams = new WeakMap<JacDevice, JacStreamWokwi>();
 
+function sameSimulatorBundle(previous: ProjectBundle, next: ProjectBundle) {
+  if (
+    previous.dirs.size !== next.dirs.size ||
+    [...next.dirs].some((dir) => !previous.dirs.has(dir)) ||
+    Object.keys(previous.files).length !== Object.keys(next.files).length
+  ) {
+    return false;
+  }
+
+  return Object.entries(next.files).every(([path, bytes]) => {
+    if (!Object.hasOwn(previous.files, path)) return false;
+    const oldBytes = previous.files[path];
+    return (
+      bytes.length === oldBytes.length && bytes.every((byte, index) => byte === oldBytes[index])
+    );
+  });
+}
+
 export async function runSimulator(device: JacDevice) {
   const stream = simulatorStreams.get(device);
   if (!stream) throw new Error('Simulator is not connected');
@@ -158,6 +176,7 @@ export async function connectDeviceWokwiSimulator(
   getBundle: () => Promise<ProjectBundle>,
 ): Promise<JacDevice> {
   let baseFirmware: Uint8Array | undefined;
+  let lastImage: { bundle: ProjectBundle; firmware: Uint8Array } | undefined;
   const stream = new JacStreamWokwi(logger, {
     handleReadDiagram: async () => {
       const diagramPath = `${projectPath}/diagram.json`;
@@ -177,13 +196,17 @@ export async function connectDeviceWokwiSimulator(
         import('./simulator-firmware'),
         getBundle(),
       ]);
+      // FAT timestamps can change even when only the diagram was edited.
+      if (lastImage && sameSimulatorBundle(lastImage.bundle, bundle)) return lastImage.firmware;
       if (!baseFirmware) {
         const response = await fetch(`${import.meta.env.BASE_URL}bin/jaculus-esp32s3-quad.uf2`);
         if (!response.ok)
           throw new Error(`Simulator firmware download failed (${response.status})`);
         baseFirmware = new Uint8Array(await response.arrayBuffer());
       }
-      return preloadSimulatorFirmware(baseFirmware, bundle);
+      const firmware = await preloadSimulatorFirmware(baseFirmware, bundle);
+      lastImage = { bundle, firmware };
+      return firmware;
     },
   });
 

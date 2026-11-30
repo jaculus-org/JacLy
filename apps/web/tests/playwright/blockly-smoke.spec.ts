@@ -379,6 +379,30 @@ test('keeps panel sizing and imported files after reopening a project', async ({
 test('boots a project and its modules on a Wokwi ESP32-S3 with a wired LED', async ({ page }) => {
   test.skip(!process.env.JACLY_WOKWI_LIVE, 'Requires the live Wokwi embed');
   test.setTimeout(120_000);
+  const wokwiBuildRequests: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.origin === 'https://wokwi.com' && url.pathname === '/build') {
+      wokwiBuildRequests.push(request.method());
+    }
+  });
+  const protocolResponses: string[] = [];
+  await page.exposeFunction('recordWokwiResponse', (command: string) => {
+    protocolResponses.push(command);
+  });
+  await page.addInitScript(() => {
+    if (window !== window.top) return;
+    window.addEventListener('message', (event) => {
+      if (event.origin !== 'https://wokwi.com' || !(event.data?.port instanceof MessagePort))
+        return;
+      event.data.port.addEventListener('message', (response: MessageEvent) => {
+        if (response.data?.type === 'response') {
+          const record = Reflect.get(window, 'recordWokwiResponse');
+          void record(response.data.command);
+        }
+      });
+    });
+  });
   await serveTemplate(page);
   await page.goto('/project/new?type=jacly', { waitUntil: 'domcontentloaded' });
   await page.getByPlaceholder(/my awesome project/i).fill('Simulator flash smoke');
@@ -438,19 +462,7 @@ setInterval(() => {
   });
   await expect(page.getByText('preloaded-gpio:0', { exact: true }).first()).toBeVisible();
 
-  await page.evaluate(async () => {
-    const root = `/${location.pathname.split('/').at(-1)}`;
-    await window.fsp!.writeFile(
-      `${root}/build/helper.js`,
-      'export const marker = "preloaded-restart:";',
-    );
-  });
   const simulator = page.frameLocator('#wokwi-embed');
-  await simulator.getByRole('button', { name: 'Stop the simulation' }).click();
-  await simulator.getByRole('button', { name: 'Start the simulation' }).click();
-  await expect(page.getByText('preloaded-restart:1', { exact: true }).first()).toBeVisible({
-    timeout: 60_000,
-  });
 
   await page.evaluate(async () => {
     const root = `/${location.pathname.split('/').at(-1)}`;
@@ -463,4 +475,14 @@ setInterval(() => {
   await expect(page.getByText('preloaded-toolbar:1', { exact: true }).first()).toBeVisible({
     timeout: 60_000,
   });
+
+  const responsesFor = (command: string) =>
+    protocolResponses.filter((response) => response === command).length;
+  await expect.poll(() => responsesFor('sim:start')).toBe(2);
+  const uploads = responsesFor('file:upload');
+  await page.getByRole('button', { name: 'Run simulator' }).click();
+  await expect.poll(() => responsesFor('sim:start'), { timeout: 30_000 }).toBe(3);
+  expect(responsesFor('file:upload')).toBe(uploads);
+  await expect(simulator.getByRole('dialog', { name: 'Build failed!' })).toBeHidden();
+  expect(wokwiBuildRequests).toEqual([]);
 });

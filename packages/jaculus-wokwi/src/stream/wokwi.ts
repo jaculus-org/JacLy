@@ -118,6 +118,8 @@ export class JacStreamWokwi implements Duplex {
       };
 
       this.client.listen('ui:clickStart', async () => {
+        // The embed also starts its own Arduino build on this click.
+        // Starting from JacLy calls sim:start directly and skips that build.
         if (this.isStarting) return;
         try {
           await this.startSimulation();
@@ -140,8 +142,9 @@ export class JacStreamWokwi implements Duplex {
       let uploaded = this.lastFirmware;
       if (
         !uploaded ||
-        firmware.length !== uploaded.bytes.length ||
-        firmware.some((byte, index) => byte !== uploaded?.bytes[index])
+        (firmware !== uploaded.bytes &&
+          (firmware.length !== uploaded.bytes.length ||
+            firmware.some((byte, index) => byte !== uploaded?.bytes[index])))
       ) {
         // Wokwi rejects uploading a binary under an existing filename.
         const name = `jaculus-${++this.firmwareRevision}.uf2`;
