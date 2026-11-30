@@ -1,5 +1,6 @@
 import { JacDevice } from '@jaculus/device';
 import type { Duplex } from '@jaculus/link/stream';
+import type { ProjectBundle } from '@jaculus/project';
 import { defaultDiagram, JacStreamWokwi } from '@jaculus/wokwi';
 import { BluetoothIcon, MonitorIcon, UsbIcon } from 'lucide-react';
 import type { AddToConsole } from '@/console';
@@ -35,6 +36,7 @@ export async function connectDevice(
   onDisconnect: () => void,
   projectPath: string,
   fs: typeof import('fs'),
+  getSimulatorBundle: () => Promise<ProjectBundle>,
 ): Promise<JacDevice> {
   switch (type) {
     case 'serial':
@@ -42,7 +44,13 @@ export async function connectDevice(
     case 'ble':
       return connectDeviceWebBLE(addToConsole, onDisconnect);
     case 'wokwi':
-      return connectDeviceWokwiSimulator(addToConsole, onDisconnect, projectPath, fs);
+      return connectDeviceWokwiSimulator(
+        addToConsole,
+        onDisconnect,
+        projectPath,
+        fs,
+        getSimulatorBundle,
+      );
     default:
       return Promise.reject(new UnknownConnectionTypeError(type));
   }
@@ -134,12 +142,22 @@ export function isWokwiAvailable(): boolean {
   return true;
 }
 
+const simulatorStreams = new WeakMap<JacDevice, JacStreamWokwi>();
+
+export async function runSimulator(device: JacDevice) {
+  const stream = simulatorStreams.get(device);
+  if (!stream) throw new Error('Simulator is not connected');
+  await stream.startSimulation();
+}
+
 export async function connectDeviceWokwiSimulator(
   addToConsole: AddToConsole,
   onDisconnect: () => void,
   projectPath: string,
   fs: typeof import('fs'),
+  getBundle: () => Promise<ProjectBundle>,
 ): Promise<JacDevice> {
+  let baseFirmware: Uint8Array | undefined;
   const stream = new JacStreamWokwi(logger, {
     handleReadDiagram: async () => {
       const diagramPath = `${projectPath}/diagram.json`;
@@ -155,13 +173,27 @@ export async function connectDeviceWokwiSimulator(
       await fs.promises.writeFile(diagramPath, data);
     },
     handleReadFirmware: async () => {
-      const firmwareResponse = await fetch('/bin/jaculus-esp32s3-quad.uf2');
-      return new Uint8Array(await firmwareResponse.arrayBuffer());
+      const [{ preloadSimulatorFirmware }, bundle] = await Promise.all([
+        import('./simulator-firmware'),
+        getBundle(),
+      ]);
+      if (!baseFirmware) {
+        const response = await fetch(`${import.meta.env.BASE_URL}bin/jaculus-esp32s3-quad.uf2`);
+        if (!response.ok)
+          throw new Error(`Simulator firmware download failed (${response.status})`);
+        baseFirmware = new Uint8Array(await response.arrayBuffer());
+      }
+      return preloadSimulatorFirmware(baseFirmware, bundle);
     },
   });
 
   const device = setupJacDevice(stream, addToConsole);
+  simulatorStreams.set(device, stream);
   stream.onEnd(() => onDisconnect());
+  stream.onError((error) => {
+    logger.error(error.message);
+    addToConsole('err', `${error.message}\n`);
+  });
 
   return device;
 }

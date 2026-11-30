@@ -25,6 +25,9 @@ export class JacStreamWokwi implements Duplex {
   private handlers: JacStreamWokwiHandlers;
   private logger: Logger;
   private isDestroyed = false;
+  private isStarting = false;
+  private firmwareRevision = 0;
+  private lastFirmware?: { bytes: Uint8Array; name: string };
   private boundHandleMessage: (event: MessageEvent) => Promise<void>;
 
   private dataCallback?: (data: Uint8Array) => void;
@@ -76,6 +79,7 @@ export class JacStreamWokwi implements Duplex {
 
       const transport = new MessagePortTransport(event.data.port);
       this.client = new APIClient(transport);
+      this.lastFirmware = undefined;
 
       this.client.onConnected = async () => {
         if (!this.client) {
@@ -85,7 +89,6 @@ export class JacStreamWokwi implements Duplex {
 
         try {
           await this.client.fileUpload('diagram.json', await this.handlers.handleReadDiagram());
-          await this.client.fileUpload('jaculus.uf2', await this.handlers.handleReadFirmware());
           await this.client.serialMonitorListen();
 
           this.client.listen('diagram:change', async (event) => {
@@ -95,7 +98,7 @@ export class JacStreamWokwi implements Duplex {
             await this.handlers.handleWriteDiagram(eventTyp.payload.content);
           });
           await this.client.sendCommand('diagram:listen');
-          await this.handleStart();
+          await this.startSimulation();
         } catch (error) {
           this.emitError(
             new WokwiError(
@@ -115,20 +118,47 @@ export class JacStreamWokwi implements Duplex {
       };
 
       this.client.listen('ui:clickStart', async () => {
-        await this.handleStart();
+        if (this.isStarting) return;
+        try {
+          await this.startSimulation();
+        } catch (error) {
+          this.emitError(error as Error);
+        }
       });
     }
   }
 
-  private async handleStart(): Promise<void> {
-    if (!this.client) {
-      throw new WokwiError('Client is not connected');
-    }
+  public async startSimulation(): Promise<void> {
+    const client = this.client;
+    if (!client || this.isDestroyed) throw new WokwiError('Simulator is not connected');
+    if (this.isStarting) throw new WokwiError('Simulator is already starting');
 
-    this.logger.info('Starting Wokwi simulation');
-    await this.client.simStart({
-      firmware: 'jaculus.uf2',
-    });
+    this.isStarting = true;
+    try {
+      const firmware = await this.handlers.handleReadFirmware();
+      if (this.client !== client) throw new WokwiError('Simulator disconnected during startup');
+      let uploaded = this.lastFirmware;
+      if (
+        !uploaded ||
+        firmware.length !== uploaded.bytes.length ||
+        firmware.some((byte, index) => byte !== uploaded?.bytes[index])
+      ) {
+        // Wokwi rejects uploading a binary under an existing filename.
+        const name = `jaculus-${++this.firmwareRevision}.uf2`;
+        await client.fileUpload(name, firmware);
+        if (this.client !== client) throw new WokwiError('Simulator disconnected during startup');
+        uploaded = { name, bytes: firmware };
+        this.lastFirmware = uploaded;
+      }
+      this.logger.info('Starting Wokwi simulation');
+      await client.simStart({ firmware: uploaded.name });
+    } catch (error) {
+      throw new WokwiError(
+        `Failed to start simulation: ${error instanceof Error ? error.message : 'unknown error'}`,
+      );
+    } finally {
+      this.isStarting = false;
+    }
   }
 
   private cleanupConnection(): void {

@@ -181,6 +181,7 @@
   "theme_system": "System",
   "device_btn_build": "Build",
   "device_btn_build_flash": "Build & Flash",
+  "device_btn_run_simulator": "Run simulator",
   "device_btn_connect": "Connect",
   "device_btn_disconnect": "Disconnect",
   "device_btn_console": "Console",

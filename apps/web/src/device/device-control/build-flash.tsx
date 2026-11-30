@@ -7,6 +7,7 @@ import { useActiveProject, useProjectEditor } from '@/project';
 import { ButtonLoading } from '@/ui/components/custom/button-loading';
 import { useJacDevice } from '../device-context';
 import { compileProject } from '../services/compilation';
+import { runSimulator } from '../services/connection';
 import { uploadCode } from '../services/device-operations';
 import { FlashProgress, type FlashState } from './flash-progress';
 
@@ -18,7 +19,8 @@ export function BuildFlash() {
     actions: { controlPanel },
   } = useProjectEditor();
   const { state: jacState } = useJacDevice();
-  const { device, jacProject, pkg, connectionStatus } = jacState;
+  const { device, jacProject, pkg, connectionStatus, connectionType } = jacState;
+  const isSimulator = connectionType === 'wokwi';
   const [flash, setFlash] = useState<FlashState | null>(null);
   const isProcessing = flash !== null && flash.stage !== 'done' && flash.stage !== 'failed';
 
@@ -27,6 +29,12 @@ export function BuildFlash() {
     setFlash({ stage: 'preparing' });
 
     try {
+      if (isSimulator) {
+        await runSimulator(device);
+        setFlash({ stage: 'done' });
+        return;
+      }
+
       await jaclySaveCoordinator.flushPendingWrites();
       if (pkg?.jaculus?.projectType === 'code' && !(await compileProject(projectPath, fs))) {
         enqueueSnackbar(m.device_build_compile_failed(), { variant: 'error' });
@@ -62,7 +70,7 @@ export function BuildFlash() {
           loading={connectionStatus === 'connecting'}
           icon={<SquareArrowRightIcon className="h-4 w-4" />}
         >
-          {m.device_btn_build_flash()}
+          {isSimulator ? m.device_btn_run_simulator() : m.device_btn_build_flash()}
         </ButtonLoading>
       )}
       {flash && <FlashProgress state={flash} active={isProcessing} />}

@@ -137,6 +137,9 @@ importers:
       esptool-js:
         specifier: ^0.7.1
         version: 0.7.1
+      fatfs-wasm:
+        specifier: 4.0.0
+        version: 4.0.0
       fflate:
         specifier: ^0.8.3
         version: 0.8.3
@@ -4481,6 +4484,9 @@ packages:
 
   fastq@1.20.1:
     resolution: {integrity: sha512-GGToxJ/w1x32s/D2EKND7kTil4n8OVk/9mycTc4VDza13lOvpUZTGX3mFSCtV9ksdGBVzvsyAVLM6mHFThxXxw==}
+
+  fatfs-wasm@4.0.0:
+    resolution: {integrity: sha512-CfjuXzSvmUpK7a/A5nOaFhUb++MHdLROZbBHHtBvRUkWm4VDRynk5KV94D5NlcvJaqbgN//z//oGEwralVLfdA==}
 
   fdir@6.5.0:
     resolution: {integrity: sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg==}
@@ -10993,6 +10999,8 @@ snapshots:
   fastq@1.20.1:
     dependencies:
       reusify: 1.1.0
+
+  fatfs-wasm@4.0.0: {}
 
   fdir@6.5.0(picomatch@4.0.4):
     optionalDependencies:

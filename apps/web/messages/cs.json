@@ -179,6 +179,7 @@
   "theme_system": "Systémový",
   "device_btn_build": "Sestavit",
   "device_btn_build_flash": "Sestavit a nahrát",
+  "device_btn_run_simulator": "Spustit simulátor",
   "device_btn_connect": "Připojit",
   "device_btn_disconnect": "Odpojit",
   "device_btn_console": "Konzole",
