@@ -1,9 +1,11 @@
 import { createContext, useContext } from 'react';
+import type { WokwiBootState } from '../stream/wokwi';
 
 export interface WokwiSimulatorState {
   hasDevice: boolean;
   isWokwiConnection: boolean;
   isInitializing: boolean;
+  bootState?: WokwiBootState;
 }
 
 export interface WokwiSimulatorContextValue {

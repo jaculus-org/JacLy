@@ -375,3 +375,130 @@ test('keeps panel sizing and imported files after reopening a project', async ({
   await popup!.close();
   await expect(page.locator('.monaco-editor').filter({ hasText: /preview.*42/ })).toBeVisible();
 });
+
+test('boots a project and its modules on a Wokwi ESP32-S3 with a wired LED', async ({
+  page,
+}, testInfo) => {
+  test.skip(!process.env.JACLY_WOKWI_LIVE, 'Requires the live Wokwi embed');
+  test.setTimeout(120_000);
+  const wokwiBuildRequests: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.origin === 'https://wokwi.com' && url.pathname === '/build') {
+      wokwiBuildRequests.push(request.method());
+    }
+  });
+  const protocolResponses: string[] = [];
+  await page.exposeFunction('recordWokwiResponse', (command: string) => {
+    protocolResponses.push(command);
+  });
+  await page.addInitScript(() => {
+    if (window !== window.top) return;
+    window.addEventListener('message', (event) => {
+      if (event.origin !== 'https://wokwi.com' || !(event.data?.port instanceof MessagePort))
+        return;
+      event.data.port.addEventListener('message', (response: MessageEvent) => {
+        if (response.data?.type === 'response') {
+          const record = Reflect.get(window, 'recordWokwiResponse');
+          void record(response.data.command);
+        }
+      });
+    });
+  });
+  await serveTemplate(page);
+  await page.goto('/project/new?type=jacly', { waitUntil: 'domcontentloaded' });
+  await page.getByPlaceholder(/my awesome project/i).fill('Simulator flash smoke');
+  await page.getByRole('button', { name: new RegExp(templateId) }).click();
+  await page.getByRole('button', { name: /create project/i }).click();
+  await expect(page.locator('.blocklyMainBackground')).toBeVisible();
+
+  await page.evaluate(async () => {
+    const fs = window.fsp!;
+    const root = `/${location.pathname.split('/').at(-1)}`;
+    await fs.mkdir(`${root}/build`, { recursive: true });
+    const pkg = JSON.parse(await fs.readFile(`${root}/package.json`, 'utf8'));
+    // Blockly can regenerate build/index.js while the editor opens.
+    pkg.main = './build/boot.js';
+    pkg.files = ['build'];
+    await fs.writeFile(`${root}/package.json`, JSON.stringify(pkg));
+    await fs.writeFile(
+      `${root}/build/boot.js`,
+      `import * as gpio from "gpio";
+import { marker } from "./helper.js";
+gpio.pinMode(4, gpio.PinMode.OUTPUT);
+let level = 0;
+setInterval(() => {
+  level = 1 - level;
+  gpio.write(4, level);
+  console.log(marker + level);
+}, 250);`,
+    );
+    await fs.writeFile(`${root}/build/helper.js`, 'export const marker = "preloaded-gpio:";');
+    await fs.writeFile(
+      `${root}/diagram.json`,
+      JSON.stringify({
+        version: 1,
+        editor: 'wokwi',
+        parts: [
+          { type: 'board-esp32-s3-devkitc-1', id: 'esp', top: 0, left: 0 },
+          { type: 'wokwi-led', id: 'led', top: -20, left: 180, attrs: { color: 'red' } },
+        ],
+        connections: [
+          ['esp:TX', '$serialMonitor:RX', '', []],
+          ['esp:RX', '$serialMonitor:TX', '', []],
+          ['esp:4', 'led:A', 'green', []],
+          ['esp:GND.1', 'led:C', 'black', []],
+        ],
+        dependencies: {},
+        serialMonitor: { collapse: true },
+      }),
+    );
+  });
+
+  await page.locator('header').getByRole('combobox').click();
+  await page.getByRole('option', { name: 'Wokwi Simulator' }).press('Enter');
+  await page.getByRole('button', { name: 'Connect', exact: true }).click();
+  const embed = page.locator('#wokwi-embed');
+  const booting = page.getByRole('status').filter({ hasText: 'Booting Jaculus' });
+  await expect(embed).toBeVisible();
+  await expect(booting).toBeVisible({ timeout: 30_000 });
+  await expect(embed).toHaveAttribute('aria-busy', 'true');
+  const bootScreenshot = testInfo.outputPath('simulator-booting.png');
+  await page.screenshot({ path: bootScreenshot });
+  await testInfo.attach('simulator-booting', {
+    path: bootScreenshot,
+    contentType: 'image/png',
+  });
+  await expect(page.getByText('preloaded-gpio:1', { exact: true }).first()).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(page.getByText('preloaded-gpio:0', { exact: true }).first()).toBeVisible();
+  await expect(booting).toBeHidden();
+  await expect(embed).toHaveAttribute('aria-busy', 'false');
+
+  const simulator = page.frameLocator('#wokwi-embed');
+
+  await page.evaluate(async () => {
+    const root = `/${location.pathname.split('/').at(-1)}`;
+    await window.fsp!.writeFile(
+      `${root}/build/helper.js`,
+      'export const marker = "preloaded-toolbar:";',
+    );
+  });
+  await page.getByRole('button', { name: 'Run simulator' }).click();
+  await expect(booting).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('preloaded-toolbar:1', { exact: true }).first()).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(booting).toBeHidden();
+
+  const responsesFor = (command: string) =>
+    protocolResponses.filter((response) => response === command).length;
+  await expect.poll(() => responsesFor('sim:start')).toBe(2);
+  const uploads = responsesFor('file:upload');
+  await page.getByRole('button', { name: 'Run simulator' }).click();
+  await expect.poll(() => responsesFor('sim:start'), { timeout: 30_000 }).toBe(3);
+  expect(responsesFor('file:upload')).toBe(uploads);
+  await expect(simulator.getByRole('dialog', { name: 'Build failed!' })).toBeHidden();
+  expect(wokwiBuildRequests).toEqual([]);
+});

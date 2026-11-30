@@ -15,12 +15,13 @@ import {
 } from '@/ui/components/select';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/components/tooltip';
 import { useJacDevice } from '../device-context';
+import { compileProject } from '../services/compilation';
 import {
   connectDevice,
   getAvailableConnectionTypes,
   UnknownConnectionTypeError,
 } from '../services/connection';
-import { testConnection, uploadCode } from '../services/device-operations';
+import { testConnection } from '../services/device-operations';
 import type { ConnectionInfo, ConnectionType } from '../types/connection';
 
 export function ConnectionSelector() {
@@ -29,7 +30,7 @@ export function ConnectionSelector() {
     actions: { addEntry },
   } = useConsole();
   const { state: jacState, actions: jacActions } = useJacDevice();
-  const { connectionStatus, jacProject } = jacState;
+  const { connectionStatus, jacProject, pkg } = jacState;
   const { setDevice, setConnectionStatus } = jacActions;
   const {
     state: { projectPath, fs },
@@ -67,18 +68,26 @@ export function ConnectionSelector() {
   async function handleConnect() {
     if (!selectedConnection) return;
     try {
-      const dev = await connectDevice(selectedConnection, addEntry, onDisconnect, projectPath, fs);
+      const dev = await connectDevice(
+        selectedConnection,
+        addEntry,
+        onDisconnect,
+        projectPath,
+        fs,
+        async () => {
+          if (!jacProject) throw new Error(m.device_build_flash_failed());
+          await jaclySaveCoordinator.flushPendingWrites();
+          if (pkg?.jaculus?.projectType === 'code' && !(await compileProject(projectPath, fs))) {
+            throw new Error(m.device_build_compile_failed());
+          }
+          return jacProject.getFlashFiles();
+        },
+      );
 
       await setDevice(dev, selectedConnection);
 
       if (selectedConnection === 'wokwi') {
-        if (!projectPath) return;
         controlPanel('wokwi', 'expand');
-
-        setTimeout(async () => {
-          await jaclySaveCoordinator.flushPendingWrites();
-          await uploadCode(await jacProject!.getFlashFiles(), dev);
-        }, 10_000);
       } else {
         const connectionSuccess = await testConnection(dev, 5000);
 
@@ -163,7 +172,7 @@ export function ConnectionSelector() {
             onClick={async () => await handleConnection()}
             size="sm"
             className="gap-1 h-8"
-            disabled={!selectedConnection}
+            disabled={!selectedConnection || (selectedConnection === 'wokwi' && !jacProject)}
             loading={connectionStatus === 'connecting'}
           >
             {connectionStatus === 'connected' ? m.device_btn_disconnect() : m.device_btn_connect()}

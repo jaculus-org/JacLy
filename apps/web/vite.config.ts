@@ -69,7 +69,9 @@ export default defineConfig({
     githubPagesSetup(),
     buildInfoPlugin(),
     docsPlugin(),
-    nodePolyfills(),
+    // FatFs's Node-only loader imports node:fs/promises. Let Vite externalize
+    // it in the browser instead of aliasing it to fs's empty shim.
+    nodePolyfills({ exclude: ['fs'] }),
   ],
   resolve: {
     alias: {

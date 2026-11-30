@@ -11,7 +11,9 @@ export function WokwiSimulatorEmbed() {
         isInitializing={state.isInitializing}
         className={state.isInitializing ? 'blur-[1px]' : undefined}
       />
-      {state.isInitializing && <WokwiSimulatorLoading />}
+      {state.bootState && state.bootState !== 'ready' && (
+        <WokwiSimulatorLoading bootState={state.bootState} />
+      )}
     </div>
   );
 }
