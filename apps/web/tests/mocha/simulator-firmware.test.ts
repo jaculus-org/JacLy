@@ -41,8 +41,12 @@ describe('ESP32-S3 simulator firmware', () => {
     const base = await readFile(path);
     const asset = new Uint8Array([0xff, 0, 1, 0x80]);
     const image = await preloadSimulatorFirmware(base, {
-      dirs: new Set(['libs/nested', 'libs']),
-      files: { 'index.js': program, 'libs/nested/long-asset-name.bin': asset },
+      dirs: new Set(['.', './build', 'build', 'libs/nested', 'libs']),
+      files: {
+        'build/index.js': program,
+        './build/index.js': program,
+        'libs/nested/long-asset-name.bin': asset,
+      },
     });
     for (let offset = 0; offset < base.length; offset += 512) {
       const address = base.readUInt32LE(offset + 12);
@@ -56,7 +60,7 @@ describe('ESP32-S3 simulator firmware', () => {
     }
     const disk = await readPreloadedStorage(image);
     disk.session(() => {
-      expect(disk.readFile('/code/index.js')).to.deep.equal(program);
+      expect(disk.readFile('/code/build/index.js')).to.deep.equal(program);
       expect(disk.readFile('/code/libs/nested/long-asset-name.bin')).to.deep.equal(asset);
     });
     const original = await readPreloadedStorage(base);

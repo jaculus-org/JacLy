@@ -416,7 +416,7 @@ test('boots a project and its modules on a Wokwi ESP32-S3 with a wired LED', asy
     await fs.mkdir(`${root}/build`, { recursive: true });
     const pkg = JSON.parse(await fs.readFile(`${root}/package.json`, 'utf8'));
     // Blockly can regenerate build/index.js while the editor opens.
-    pkg.main = 'build/boot.js';
+    pkg.main = './build/boot.js';
     pkg.files = ['build'];
     await fs.writeFile(`${root}/package.json`, JSON.stringify(pkg));
     await fs.writeFile(

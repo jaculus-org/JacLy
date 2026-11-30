@@ -119,12 +119,11 @@ function removeDirectory(disk: FatFsDisk, path: string) {
 }
 
 function programPath(path: string) {
-  if (
-    path.split('/').some((part) => !part || part === '.' || part === '..' || /[\\:\0]/.test(part))
-  ) {
+  const parts = path.split('/');
+  if (parts.some((part) => !part || part === '..' || /[\\:\0]/.test(part))) {
     throw new Error(`Invalid simulator program path: ${path}`);
   }
-  return `${codeDirectory}/${path}`;
+  return [codeDirectory, ...parts.filter((part) => part !== '.')].join('/');
 }
 
 export async function preloadSimulatorFirmware(firmware: Uint8Array, bundle: ProjectBundle) {
@@ -135,9 +134,16 @@ export async function preloadSimulatorFirmware(firmware: Uint8Array, bundle: Pro
   disk.session(() => {
     removeDirectory(disk, codeDirectory);
     disk.mkdir(codeDirectory);
-    for (const dir of [...bundle.dirs].sort()) disk.mkdir(programPath(dir));
-    for (const [name, bytes] of Object.entries(bundle.files)) {
-      const file = disk.open(programPath(name), FatFsMode.WRITE | FatFsMode.CREATE_NEW);
+    const dirs = new Set([...bundle.dirs].map(programPath));
+    dirs.delete(codeDirectory);
+    for (const dir of [...dirs].sort()) disk.mkdir(dir);
+
+    // getFlashFiles can include both the collected file and a ./-prefixed main entry.
+    const files = new Map(
+      Object.entries(bundle.files).map(([name, bytes]) => [programPath(name), bytes]),
+    );
+    for (const [name, bytes] of files) {
+      const file = disk.open(name, FatFsMode.WRITE | FatFsMode.CREATE_NEW);
       try {
         if (file.write(bytes) !== bytes.length) {
           throw new Error(`Simulator storage is full while writing ${name}`);
