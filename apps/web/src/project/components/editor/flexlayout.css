@@ -35,8 +35,8 @@
   --flexlayout-color-tab-textbox-background: var(--color-input);
   --flexlayout-color-border-tab-selected: var(--color-primary-foreground);
   --flexlayout-color-border-tab-selected-background: var(--color-primary);
-  --flexlayout-color-border-tab-unselected: var(--color-muted-foreground);
-  --flexlayout-color-border-tab-unselected-background: var(--color-muted);
+  --flexlayout-color-border-tab-unselected: var(--color-secondary-foreground);
+  --flexlayout-color-border-tab-unselected-background: var(--color-secondary);
   --flexlayout-color-splitter: var(--color-border);
   --flexlayout-color-splitter-hover: var(--color-accent);
   --flexlayout-color-splitter-drag: var(--color-accent);
@@ -62,4 +62,21 @@
   );
   --flexlayout-size-mini-scroll-indicator: 4px;
   --flexlayout-color-toolbar-button-hover: var(--color-accent);
+}
+
+.flexlayout__layout .flexlayout__border_button {
+  border: 1px solid var(--color-border);
+  font-weight: 500;
+}
+
+.flexlayout__layout .flexlayout__border_button--selected {
+  border-color: var(--color-primary);
+}
+
+@media (hover: hover) {
+  .flexlayout__layout .flexlayout__border_button:hover {
+    background-color: var(--color-accent);
+    color: var(--color-accent-foreground);
+    border-color: var(--color-primary);
+  }
 }

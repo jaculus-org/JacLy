@@ -296,6 +296,14 @@ test('keeps panel sizing and imported files after reopening a project', async ({
   const generated = page
     .locator('.flexlayout__border_button')
     .filter({ hasText: /^Generated Code$/ });
+  const themeToggle = page.getByRole('button', { name: 'Toggle Theme' });
+  for (const theme of ['Dark', 'Light']) {
+    await themeToggle.click();
+    await page.getByRole('menuitem', { name: theme, exact: true }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme.toLowerCase());
+    await expect(generated).toHaveCSS('border-top-style', 'solid');
+    await expect(generated).toHaveCSS('border-top-width', '1px');
+  }
   await explorer.click();
   await page.getByText('src', { exact: true }).click({ button: 'right' });
   const chooser = page.waitForEvent('filechooser');
