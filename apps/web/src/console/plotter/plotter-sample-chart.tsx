@@ -4,9 +4,9 @@ import {
   type PlotPoint,
   type SampleRange,
 } from '@jaculus/telemetry-plotter';
-import type { ChartData, ChartOptions } from 'chart.js';
+import type { Chart, ChartData, ChartOptions } from 'chart.js';
 import { ArrowLeft, ArrowRight, Maximize, ZoomIn, ZoomOut } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { Line } from 'react-chartjs-2';
 import { m } from '@/core/paraglide/messages';
 import { useJacDevice } from '@/device';
@@ -21,6 +21,7 @@ import {
 } from '@/ui/components/dropdown-menu';
 import { DATASET_COLORS, STREAMING_DELAY_MS, seriesStyle } from './plotter-chart-config';
 import { useConsolePlotter } from './plotter-context';
+import { type ReadVisibleTelemetry, readChartTelemetry } from './plotter-export';
 import { clampViewport, type PlotterViewport, panViewport, zoomViewport } from './plotter-viewport';
 
 const clockFormat = new Intl.DateTimeFormat(undefined, {
@@ -29,7 +30,11 @@ const clockFormat = new Intl.DateTimeFormat(undefined, {
   second: '2-digit',
 });
 
-export function PlotterSampleChart() {
+export function PlotterSampleChart({
+  visible,
+}: {
+  visible: RefObject<ReadVisibleTelemetry | null>;
+}) {
   const { state, meta, actions } = useConsolePlotter();
   const {
     state: { connectionStatus },
@@ -65,6 +70,14 @@ export function PlotterSampleChart() {
   }, [mode, count, intervalMs, scale, timestamp, state.history, state.selectedKeys]);
 
   const timeScale = mode === 'expected' || scale === 'time';
+  const chart = useRef<Chart<'line', PlotPoint[]> | null>(null);
+  useEffect(() => {
+    visible.current = () =>
+      readChartTelemetry(chart.current, timeScale ? undefined : state.history);
+    return () => {
+      visible.current = null;
+    };
+  }, [state.history, timeScale, visible]);
   const chartWindow = mode === 'expected' ? getChartWindow(count * intervalMs, timestamp) : null;
   const domain = useMemo(() => {
     let min = Infinity;
@@ -188,7 +201,7 @@ export function PlotterSampleChart() {
         </DropdownMenu>
       )}
       <div className="min-h-[260px] flex-1">
-        <Line data={data} options={options} />
+        <Line ref={chart} data={data} options={options} />
       </div>
     </Card>
   );
