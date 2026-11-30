@@ -1,0 +1,36 @@
+diff --git a/msg/cs.js b/msg/cs.js
+index 3a593689640364447ab1aeed662deb1a9920fcdd..e2c1ce6a9445bd313a9da22981d3cb464b284607 100644
+--- a/msg/cs.js
++++ b/msg/cs.js
+@@ -1,9 +1,10 @@
+ /* eslint-disable */
+ ;(function(root, factory) {
+-  if (typeof define === 'function' && define.amd) { // AMD
+-    define([], factory);
+-  } else if (typeof exports === 'object') { // Node.js
++  // Monaco exposes an AMD loader even when a bundler wraps this file as CommonJS.
++  if (typeof exports === 'object') { // CommonJS
+     module.exports = factory();
++  } else if (typeof define === 'function' && define.amd) { // AMD
++    define([], factory);
+   } else { // Browser
+     var messages = factory();
+     for (var key in messages) {
+diff --git a/msg/en.js b/msg/en.js
+index 331948a58550dc041e1704da06cfa3d22a97fef5..349b72722ad1b19f5a04a3c4388e894e6e159ecf 100644
+--- a/msg/en.js
++++ b/msg/en.js
+@@ -1,9 +1,10 @@
+ /* eslint-disable */
+ ;(function(root, factory) {
+-  if (typeof define === 'function' && define.amd) { // AMD
+-    define([], factory);
+-  } else if (typeof exports === 'object') { // Node.js
++  // Monaco exposes an AMD loader even when a bundler wraps this file as CommonJS.
++  if (typeof exports === 'object') { // CommonJS
+     module.exports = factory();
++  } else if (typeof define === 'function' && define.amd) { // AMD
++    define([], factory);
+   } else { // Browser
+     var messages = factory();
+     for (var key in messages) {

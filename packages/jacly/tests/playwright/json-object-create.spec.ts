@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import {
   clickBlockField,
-  dragToolboxBlockToInput,
+  dragToolboxBlockToWorkspace,
   dragWorkspaceBlockToInput,
   expectBlockCount,
   getBlockIdsByType,
@@ -19,7 +19,7 @@ test('creates JSON object entries with the plus button and emits object literal 
   await gotoTestApp(page, 'json-codegen');
   await openToolboxCategory(page, act, 'JSON');
   await waitForToolboxBlock(page, 'json_object_create');
-  await dragToolboxBlockToInput(page, act, 'json_object_create', 'json-program-root', 'OBJ');
+  await dragToolboxBlockToWorkspace(page, act, 'json_object_create');
 
   await expectBlockCount(page, 2);
 
