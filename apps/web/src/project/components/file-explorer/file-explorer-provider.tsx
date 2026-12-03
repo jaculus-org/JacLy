@@ -2,7 +2,7 @@
 
 import { debounce } from '@jaculus/jacly/utils';
 import { enqueueSnackbar } from 'notistack';
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { type ChangeEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { m } from '@/core/paraglide/messages';
 import { useActiveProject } from '../../state/active-project-context';
 import { useProjectEditor } from '../../state/project-editor-context';
@@ -20,6 +20,10 @@ export function FileExplorerProvider({ children }: { children: ReactNode }) {
   const [fileTree, setFileTree] = useState<FileSystemItem[]>([]);
   const [selectedItem, setSelectedItem] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  const uploadInput = useRef<HTMLInputElement>(null);
+  const uploadTarget = useRef<string>(null);
+  const uploadInProgress = useRef(false);
 
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
   const expandedFoldersRef = useRef(expandedFolders);
@@ -207,6 +211,71 @@ export function FileExplorerProvider({ children }: { children: ReactNode }) {
     [fsp],
   );
 
+  const chooseUpload = useCallback((item: FileSystemItem) => {
+    if (!item.isDirectory || uploadInProgress.current || !uploadInput.current) return;
+    uploadTarget.current = item.path;
+    uploadInput.current.value = '';
+    uploadInput.current.click();
+  }, []);
+
+  async function uploadFiles(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.currentTarget.files ?? []);
+    const destination = uploadTarget.current;
+    uploadTarget.current = null;
+    event.currentTarget.value = '';
+    if (!destination || !files.length || uploadInProgress.current) return;
+
+    uploadInProgress.current = true;
+    setUploading(true);
+    let imported = 0;
+    const conflicts: string[] = [];
+    const failed: string[] = [];
+
+    try {
+      for (const file of files) {
+        try {
+          if (!file.name || file.name === '.' || file.name === '..' || /[\\/\0]/.test(file.name)) {
+            failed.push(file.name);
+            continue;
+          }
+          const data = new Uint8Array(await file.arrayBuffer());
+          await fsp.writeFile(`${destination}/${file.name}`, data, { flag: 'wx' });
+          imported++;
+        } catch (error) {
+          if (error instanceof Error && 'code' in error && error.code === 'EEXIST') {
+            conflicts.push(file.name);
+          } else {
+            failed.push(file.name);
+          }
+        }
+      }
+
+      if (imported) {
+        const expanded = new Set(expandedFoldersRef.current);
+        if (destination !== projectPath) expanded.add(destination);
+        expandedFoldersRef.current = expanded;
+        setExpandedFolders(expanded);
+        await refreshTree(true);
+        enqueueSnackbar(m.project_panel_fs_upload_success({ count: imported }), {
+          variant: 'success',
+        });
+      }
+      if (conflicts.length) {
+        enqueueSnackbar(m.project_panel_fs_upload_conflict({ files: conflicts.join(', ') }), {
+          variant: 'warning',
+        });
+      }
+      if (failed.length) {
+        enqueueSnackbar(m.project_panel_fs_upload_failed({ files: failed.join(', ') }), {
+          variant: 'error',
+        });
+      }
+    } finally {
+      uploadInProgress.current = false;
+      setUploading(false);
+    }
+  }
+
   const renameItem = useCallback(
     async (item: FileSystemItem) => {
       const newName = prompt(m.project_panel_fs_rename_prompt({ name: item.name }), item.name);
@@ -248,7 +317,7 @@ export function FileExplorerProvider({ children }: { children: ReactNode }) {
   return (
     <FileExplorerContext.Provider
       value={{
-        state: { fileTree, selectedItem, loading, expandedFolders },
+        state: { fileTree, selectedItem, loading, expandedFolders, uploading },
         actions: {
           refreshTree,
           openItem,
@@ -256,6 +325,7 @@ export function FileExplorerProvider({ children }: { children: ReactNode }) {
           selectItem,
           createNewFile,
           createNewDirectory,
+          chooseUpload,
           renameItem,
           removeItem,
           copyPath,
@@ -263,6 +333,14 @@ export function FileExplorerProvider({ children }: { children: ReactNode }) {
         meta: { rootItem, hasProject: Boolean(projectPath) },
       }}
     >
+      <input
+        ref={uploadInput}
+        type="file"
+        multiple
+        hidden
+        aria-label={m.project_panel_fs_upload()}
+        onChange={uploadFiles}
+      />
       {children}
     </FileExplorerContext.Provider>
   );

@@ -1,13 +1,14 @@
 import * as FlexLayout from 'flexlayout-react';
 import { factory } from '../../lib/flexlayout/factory';
 import { useProjectEditor } from '../../state/project-editor-context';
+import 'flexlayout-react/style/rounded.css';
 import './flexlayout.css';
 
 export function ProjectEditorLayout() {
   const { state, actions, meta } = useProjectEditor();
 
   return (
-    <div className="h-[calc(100vh-2.5rem)] w-full">
+    <div className="relative h-[calc(100vh-2.5rem)] w-full">
       <FlexLayout.Layout
         model={state.model}
         factory={factory}

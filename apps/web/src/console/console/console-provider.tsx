@@ -1,11 +1,15 @@
+import {
+  ConsoleTelemetryService,
+  type KeyValueHistoryMap,
+  type KeyValueMap,
+} from '@jaculus/telemetry-plotter';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { KeyValueHistoryMap, KeyValueMap } from '../key-value/key-value-types';
 import type { ConsoleBusService } from '../services/console-bus-service';
-import { ConsoleTelemetryService } from '../services/console-telemetry-service';
 import type { AddToConsole, ConsoleEntry, ConsoleType } from '../types/types';
 import { ConsoleContext, type ConsoleContextValue } from './console-context';
 
-const defaultTelemetryService = new ConsoleTelemetryService();
+// The console bus bounds retained entries; count-based plots can use the whole buffer.
+const defaultTelemetryService = new ConsoleTelemetryService(Number.POSITIVE_INFINITY);
 
 function isAppendOnlyUpdate(previousEntries: ConsoleEntry[], nextEntries: ConsoleEntry[]): boolean {
   if (nextEntries.length < previousEntries.length) {

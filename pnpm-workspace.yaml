@@ -19,3 +19,10 @@ minimumReleaseAgeExclude:
 - '@jaculus/device'
 - '@jaculus/firmware'
 - '@jaculus/project'
+
+patchedDependencies:
+  blockly@13.5.0: patches/blockly@13.5.0.patch
+
+# The wrapper must inject the same Blockly instance used by editor integrations.
+overrides:
+  '@kuband/react-blockly>blockly': 13.5.0

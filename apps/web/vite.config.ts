@@ -6,9 +6,9 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { nodePolyfills } from 'vite-plugin-node-polyfills';
 import { VitePWA } from 'vite-plugin-pwa';
-import { buildInfoPlugin } from './src/app/vite/vite-plugin-build-info';
-import { docsPlugin } from './src/app/vite/vite-plugin-docs';
-import { githubPagesSetup } from './src/app/vite/vite-plugin-github-pages-setup';
+import { buildInfoPlugin } from './src/app/vite/vite-plugin-build-info.ts';
+import { docsPlugin } from './src/app/vite/vite-plugin-docs.ts';
+import { githubPagesSetup } from './src/app/vite/vite-plugin-github-pages-setup.ts';
 
 const routePrefix = process.env.VITE_ROUTE_PREFIX || '';
 const lightBackgroundColor = '#F6FBFF';
@@ -69,11 +69,13 @@ export default defineConfig({
     githubPagesSetup(),
     buildInfoPlugin(),
     docsPlugin(),
-    nodePolyfills(),
+    // FatFs's Node-only loader imports node:fs/promises. Let Vite externalize
+    // it in the browser instead of aliasing it to fs's empty shim.
+    nodePolyfills({ exclude: ['fs'] }),
   ],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, 'src'),
+      '@': path.resolve(import.meta.dirname, 'src'),
     },
     dedupe: ['react', 'react-dom'],
   },

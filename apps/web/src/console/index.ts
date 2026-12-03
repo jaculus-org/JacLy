@@ -1,16 +1,19 @@
+export type {
+  KeyValueHistoryMap,
+  KeyValueMap,
+  ParsedValue,
+} from '@jaculus/telemetry-plotter';
+export {
+  ConsoleTelemetryService,
+  cloneHistoryMap,
+  parseKeyValue,
+} from '@jaculus/telemetry-plotter';
 export type { ConsoleContextValue } from './console/console-context';
 export { useConsole } from './console/console-context';
 export { ConsolePanel } from './console/console-panel';
 export type { ConsoleProviderProps } from './console/console-provider';
 export { ConsoleProvider } from './console/console-provider';
 export { KeyValueDisplay } from './key-value/key-value';
-export { cloneHistoryMap } from './key-value/key-value-history';
-export { parseKeyValue } from './key-value/key-value-parser';
-export type {
-  KeyValueHistoryMap,
-  KeyValueMap,
-  ParsedValue,
-} from './key-value/key-value-types';
 export type {
   ConsolePlotterActions,
   ConsolePlotterContextValue,
@@ -24,7 +27,6 @@ export {
   type ConsolePlotterProviderProps,
 } from './plotter/plotter-provider';
 export { ConsoleBusService } from './services/console-bus-service';
-export { ConsoleTelemetryService } from './services/console-telemetry-service';
 export type { AddToConsole, ConsoleEntry, ConsoleType } from './types/types';
 
 import { Console as ConsoleComponent } from './console/console';

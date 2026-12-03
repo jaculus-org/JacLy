@@ -101,7 +101,9 @@ export class MonacoService {
 
       if (!model) {
         const content = await this.fs.promises.readFile(fullPath, 'utf-8');
-        model = this.monaco.editor.createModel(content, inferLanguageFromPath(fullPath), uri);
+        model =
+          this.monaco.editor.getModel(uri) ??
+          this.monaco.editor.createModel(content, inferLanguageFromPath(fullPath), uri);
       }
 
       // Guard: don't re-attach handlers if already tracking this file

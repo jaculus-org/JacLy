@@ -1,7 +1,7 @@
 import type { ProjectBundle } from '@jaculus/project';
 import type { FSPromisesInterface } from '@jaculus/project/fs';
 import { Archive } from '@obsidize/tar-browserify';
-import pako from 'pako';
+import { ungzip } from 'pako';
 
 // Loads a package from a URI in the web app. For the node-only version,
 // see @jaculus/tools. `fsp` is only needed for file:// URIs.
@@ -27,7 +27,7 @@ export async function loadPackageUri(
 
   // Determine if the data is gzipped based on magic bytes (0x1f 0x8b)
   const isGzipped = gz.length >= 2 && gz[0] === 0x1f && gz[1] === 0x8b;
-  const archiveData = isGzipped ? pako.ungzip(gz) : gz;
+  const archiveData = isGzipped ? ungzip(gz) : gz;
 
   // Extract the tar archive, remove prefix /package from all entries
   for await (const entry of Archive.read(archiveData)) {

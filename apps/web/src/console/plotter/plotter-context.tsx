@@ -1,11 +1,13 @@
+import type { KeyValueHistoryMap, KeyValueMap } from '@jaculus/telemetry-plotter';
 import { createContext, useContext } from 'react';
-import type { KeyValueHistoryMap, KeyValueMap } from '../key-value/key-value-types';
+import type { PlotterRangeSettings } from './plotter-range-settings';
 
 export interface ConsolePlotterState {
   availableKeys: string[];
   history: KeyValueHistoryMap;
   latestEntries: KeyValueMap;
   paused: boolean;
+  pausedAt: number | null;
   selectedKeys: string[];
 }
 
@@ -13,12 +15,14 @@ export interface ConsolePlotterActions {
   clearConsole(): void;
   clearSelection(): void;
   selectAll(): void;
+  setRange(range: PlotterRangeSettings): void;
   togglePause(): void;
   toggleSeries(key: string): void;
 }
 
 export interface ConsolePlotterMeta {
   durationMs: number;
+  range: PlotterRangeSettings;
 }
 
 export interface ConsolePlotterContextValue {

@@ -6,6 +6,7 @@ import {
   FolderMinusIcon,
   FolderPenIcon,
   FolderPlusIcon,
+  UploadIcon,
 } from 'lucide-react';
 import { m } from '@/core/paraglide/messages';
 import { ContextMenuContent, ContextMenuItem } from '@/ui/components/context-menu';
@@ -14,11 +15,12 @@ import type { FileSystemItem } from './types';
 
 export function FileExplorerNodeMenu({ item }: { item: FileSystemItem }) {
   const {
-    actions: { createNewFile, createNewDirectory, renameItem, removeItem, copyPath },
+    state: { uploading },
+    actions: { createNewFile, createNewDirectory, chooseUpload, renameItem, removeItem, copyPath },
   } = useJacFileExplorer();
 
   return (
-    <ContextMenuContent>
+    <ContextMenuContent className="z-[1001]">
       {item.isDirectory && (
         <>
           <ContextMenuItem onClick={() => createNewFile(item)}>
@@ -26,6 +28,9 @@ export function FileExplorerNodeMenu({ item }: { item: FileSystemItem }) {
           </ContextMenuItem>
           <ContextMenuItem onClick={() => createNewDirectory(item)}>
             <FolderPlusIcon size={16} className="mr-2" /> {m.project_panel_fs_new_folder()}
+          </ContextMenuItem>
+          <ContextMenuItem disabled={uploading} onSelect={() => chooseUpload(item)}>
+            <UploadIcon size={16} className="mr-2" /> {m.project_panel_fs_upload()}
           </ContextMenuItem>
         </>
       )}
