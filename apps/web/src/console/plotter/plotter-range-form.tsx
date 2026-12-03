@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useId, useState } from 'react';
 import { m } from '@/core/paraglide/messages';
 import { Button } from '@/ui/components/button';
 import { Input } from '@/ui/components/input';
@@ -16,6 +16,12 @@ const selectClass = 'h-8 w-full rounded-lg border border-input bg-background px-
 export function PlotterRangeForm({ onClose }: { onClose: () => void }) {
   const { meta, actions } = useConsolePlotter();
   const [mode, setMode] = useState(meta.range.mode);
+  const hintId = useId();
+  const modeHint = {
+    time: m.chart_range_time_hint,
+    samples: m.chart_range_samples_hint,
+    expected: m.chart_range_expected_hint,
+  }[mode]();
 
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -47,6 +53,7 @@ export function PlotterRangeForm({ onClose }: { onClose: () => void }) {
         {m.chart_range_mode()}
         <select
           className={selectClass}
+          aria-describedby={`${hintId}-mode`}
           value={mode}
           onChange={(event) => setMode(event.target.value as PlotterRangeSettings['mode'])}
         >
@@ -55,6 +62,9 @@ export function PlotterRangeForm({ onClose }: { onClose: () => void }) {
           <option value="expected">{m.chart_range_expected()}</option>
         </select>
       </label>
+      <p id={`${hintId}-mode`} className="text-xs text-muted-foreground">
+        {modeHint}
+      </p>
       {mode === 'time' ? (
         <label key="seconds" className="grid gap-1">
           {m.chart_range_seconds()}
@@ -95,13 +105,23 @@ export function PlotterRangeForm({ onClose }: { onClose: () => void }) {
         </label>
       )}
       {mode === 'samples' && (
-        <label className="grid gap-1">
-          {m.chart_range_scale()}
-          <select name="scale" className={selectClass} defaultValue={meta.range.scale}>
-            <option value="index">{m.chart_range_index()}</option>
-            <option value="time">{m.chart_range_timestamps()}</option>
-          </select>
-        </label>
+        <>
+          <label className="grid gap-1">
+            {m.chart_range_scale()}
+            <select
+              name="scale"
+              className={selectClass}
+              defaultValue={meta.range.scale}
+              aria-describedby={`${hintId}-scale`}
+            >
+              <option value="index">{m.chart_range_index()}</option>
+              <option value="time">{m.chart_range_timestamps()}</option>
+            </select>
+          </label>
+          <p id={`${hintId}-scale`} className="text-xs text-muted-foreground">
+            {m.chart_range_scale_hint()}
+          </p>
+        </>
       )}
       <Button type="submit" size="sm" className="justify-self-start">
         {m.chart_range_apply()}
